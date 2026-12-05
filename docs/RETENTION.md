@@ -22,8 +22,9 @@ a single new commit that holds only the current data. Old pictures leave the rep
 3. **Pruned to the window** (below), then `index.json` is rewritten to list exactly the files present.
 4. **Checked.** `python3 dev/check_data.py <folder>` must pass. If it fails, nothing is pushed and the previous
    data stays published.
-5. **Pushed as one commit** to the `data` branch (a forced push of a single-commit branch). The `main` branch is never
-   force-pushed.
+5. **Pushed as one commit** to the `data` branch (a forced push of a single-commit branch), with a copy of
+   `.github/workflows/check.yml` from `main`, because GitHub runs a check only on a branch that holds the workflow file.
+   The `main` branch is never force-pushed.
 6. **Queued when offline.** If the internet or GitHub cannot be reached, the batch waits in a queue on the station and
    is retried with increasing waits. A batch is removed from the queue only after GitHub has accepted it, so nothing
    is lost; each file's name includes its time, so a retried batch never creates duplicates.

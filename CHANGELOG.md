@@ -9,4 +9,5 @@
 - `dev/check_data.py`: the check before every upload (allowed file types, no picture metadata, no coordinates or pass
   times, size limits, the shape of `index.json`), with a self-test; run by GitHub on every push
   (`.github/workflows/check.yml`).
-- The `data` branch, with an empty `index.json` in the published shape.
+- The `data` branch, with an empty `index.json` in the published shape and a copy of the check workflow, so GitHub
+  checks every push to it (the checker itself is always taken from `main`).

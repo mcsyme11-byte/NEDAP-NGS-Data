@@ -15,6 +15,8 @@
 #   - Meteor and ISS times finer than the hour or the day
 #   - files over 5 MB, a folder over 300 MB
 #   - an index.json without schema 1, or listing a file that is missing, or a picture file it does not list
+# The data branch also carries .github/workflows/check.yml (GitHub runs a check only on a branch holding it); the
+# .github folder at the top is not data and is skipped.
 # Standard library only, so the station can run it without installing anything.
 
 import json
@@ -135,7 +137,7 @@ def check_index(root, problems, listed):
 def check(root):
     problems, listed, total, pictures = [], set(), 0, set()
     for d, dirs, files in os.walk(root):
-        dirs[:] = [x for x in dirs if x != '.git']
+        dirs[:] = [x for x in dirs if x not in ('.git', '.github')] if d == root else [x for x in dirs if x != '.git']
         for f in files:
             full = os.path.join(d, f)
             rel = os.path.relpath(full, root).replace(os.sep, '/')
