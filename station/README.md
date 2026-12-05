@@ -4,7 +4,7 @@
 
 Not written yet. The software that runs on the station computer (a Raspberry Pi 5) will live here:
 
-- the receiving set-up for each radio (GOES full time; Meteor and the ISS; SatNOGS), with SatDump and the SatNOGS
+- the receiving set-up for each of the four radios (GOES full time; Meteor; the ISS; SatNOGS), with SatDump and the SatNOGS
   client;
 - the upload: collect, prepare (resize, strip metadata), prune, check with `dev/check_data.py`, push to the `data`
   branch, queue and retry when offline (`docs/RETENTION.md`);

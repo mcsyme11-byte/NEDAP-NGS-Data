@@ -2,6 +2,11 @@
 
 # Change log
 
+## December 4, 2026 — Four antennas
+
+- Decided Dec 4, 2026: four antennas, each with its own radio: the dish (GOES), a 137 MHz QFH (Meteor), a 145.9 MHz
+  antenna (the ISS) and a 436.5 MHz antenna (SatNOGS). Bought parts are used wherever one exists.
+
 ## December 4, 2026 — The NGS patch
 
 - Decided Dec 4, 2026: the NGS patch is the station's logo. The patch, the mark and the small mark (SVG and PNG) and
