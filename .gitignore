@@ -1,0 +1,13 @@
+# NEDAP Ground Station (NGS) · .gitignore · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# Never commit keys, the station's settings or SatDump's raw products (docs/PRIVACY.md).
+.env
+*.key
+*.pem
+id_*
+station/config.local.*
+*.cbor
+*.cadu
+*.raw
+*.wav
+*.iq
+__pycache__/

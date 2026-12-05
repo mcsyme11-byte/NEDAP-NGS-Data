@@ -1,0 +1,8 @@
+# NEDAP Ground Station (NGS) · .gitattributes · © 2026 Malcolm Syme · mcsyme11@gmail.com
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.json text eol=lf
+*.md text eol=lf
+*.py text eol=lf
