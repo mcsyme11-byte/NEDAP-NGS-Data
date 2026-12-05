@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "station": "NEDAP Ground Station (NGS)",
+  "updated": null,
+  "status": { "online": false, "last_upload": null, "failed_passes_24h": 0 },
+  "goes": { "satellite": null, "pictures": [] },
+  "meteor": { "passes": [] },
+  "iss": { "aprs_weeks": [], "sstv": [] },
+  "satnogs": { "observations": [] },
+  "credits": {
+    "goes": "NOAA",
+    "meteor": "Roshydromet / Roscosmos",
+    "iss": "ARISS",
+    "satnogs": "SatNOGS / Libre Space Foundation, CC BY-SA 4.0"
+  }
+}

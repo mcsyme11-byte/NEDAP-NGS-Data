@@ -1,0 +1,30 @@
+# NEDAP Ground Station (NGS) · .github/workflows/check.yml · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# Runs the data check on every push: on main, the checker's self-test; on data, the published data itself
+# (docs/RETENTION.md). The checker is always taken from main, so a push to data cannot change its own check.
+name: Check
+on:
+  push:
+    branches: [main, data]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the checker (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - name: Self-test of the checker
+        run: python3 main/dev/check_data.py --self-test
+      - name: Get the published data (data)
+        if: github.ref == 'refs/heads/data'
+        uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      - name: Check the published data
+        if: github.ref == 'refs/heads/data'
+        run: python3 main/dev/check_data.py data
