@@ -1,6 +1,12 @@
-<p align="center"><img src="https://raw.githubusercontent.com/mcsyme11-byte/NASA-ESA-Data-and-API-Projects/main/brand/patch/nedap-patch.svg" width="72" alt="The NEDAP mission patch"><br><sub>NEDAP Ground Station (NGS) · © 2026 Malcolm Syme · <a href="mailto:mcsyme11@gmail.com">mcsyme11@gmail.com</a></sub></p>
+<p align="center"><img src="brand/ngs-patch.svg" width="72" alt="The NEDAP Ground Station (NGS) patch"><br><sub>NEDAP Ground Station (NGS) · © 2026 Malcolm Syme · <a href="mailto:mcsyme11@gmail.com">mcsyme11@gmail.com</a></sub></p>
 
 # Change log
+
+## December 4, 2026 — The NGS patch
+
+- Decided Dec 4, 2026: the NGS patch is the station's logo. The patch, the mark and the small mark (SVG and PNG) and
+  the script that draws them are in `brand/`, the master copy from now on, with their rules in `brand/README.md`. The
+  patch heads every document in place of the NEDAP patch.
 
 ## December 4, 2026 — The repository set up
 

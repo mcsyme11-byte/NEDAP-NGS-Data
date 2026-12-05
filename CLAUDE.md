@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/mcsyme11-byte/NASA-ESA-Data-and-API-Projects/main/brand/patch/nedap-patch.svg" width="72" alt="The NEDAP mission patch"><br><sub>NEDAP Ground Station (NGS) · © 2026 Malcolm Syme · <a href="mailto:mcsyme11@gmail.com">mcsyme11@gmail.com</a></sub></p>
+<p align="center"><img src="brand/ngs-patch.svg" width="72" alt="The NEDAP Ground Station (NGS) patch"><br><sub>NEDAP Ground Station (NGS) · © 2026 Malcolm Syme · <a href="mailto:mcsyme11@gmail.com">mcsyme11@gmail.com</a></sub></p>
 
 # Instructions for Claude working in this repository
 
@@ -22,7 +22,8 @@ repository's `README.md` and `docs/`.
 - Facts about signals and sources come from the operators and credible references, recorded with their date in
   `docs/SOURCES.md`; anything unconfirmed is marked "to confirm" and is not written on the site.
 - The credit "© 2026 Malcolm Syme · mcsyme11@gmail.com" is on every document and file of code (first comment line in
-  code; the header line in Markdown). The NEDAP mission patch heads the documents until the NGS logo is set up.
+  code; the header line in Markdown). The NGS patch (`brand/ngs-patch.svg`, master copy in `brand/`) heads every
+  document; its rules are in `brand/README.md`.
 - Documents are written in a professional tone, as project documentation; decisions are recorded as dated facts.
 - After every finished, checked change: commit with a short plain-English message starting "NGS:", push, and update
   `CHANGELOG.md` here and the NGS items in the NEDAP repository's `docs/ROADMAP.md`.
