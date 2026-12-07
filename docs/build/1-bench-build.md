@@ -31,7 +31,9 @@ Test logs with times go in the private repository.
 
 1. Assemble the Pi 5 in its case with its cooler, as the kit's leaflet shows. If the SSD kit was bought, fit the M.2
    HAT+ on top with the 16 mm stacking header and spacers that come with it.
-2. On the other computer, open Raspberry Pi Imager and write **Raspberry Pi OS Lite (64-bit)** to the microSD card.
+2. On the other computer, open Raspberry Pi Imager and write **Raspberry Pi OS (Legacy, 64-bit) Lite** to the
+   microSD card. That is the Debian 12 "bookworm" version, which the SatNOGS client needs; Imager's first entry is now
+   the newer Debian 13 "trixie" version (October 2026 release), which is not the one to use.
    In its settings (the gear): hostname `ngs`, user `ngs` with a strong password, **SSH on, with public-key login
    only** (Imager can use the other computer's existing SSH key; if it has none, create one first with
    `ssh-keygen -t ed25519`), and Wi-Fi left empty. The time zone is set to UTC after the first login, with
@@ -193,6 +195,7 @@ written before that work starts.
 
 - RTL-SDR Blog, V4 user guide (driver install, the bias tee's 4.5 V and 180 mA, the warning about DC-shorted
   antennas, the EEPROM strings), checked Dec 7, 2026.
-- Raspberry Pi documentation (Imager, raspi-config boot order), the Raspberry Pi SSD Kit's product page, and
+- Raspberry Pi OS downloads page (the Legacy Lite image is bookworm, 64-bit; the current one trixie), checked Dec 7,
+  2026; Raspberry Pi documentation (Imager, raspi-config boot order), the Raspberry Pi SSD Kit's product page, and
   rpi-clone (github.com/geerlingguy/rpi-clone; Jeff Geerling, "NVMe SSD boot with the Raspberry Pi 5").
 - `station/DESIGN.md` (Dec 6, 2026) and `docs/SOURCES.md` in this repository.
