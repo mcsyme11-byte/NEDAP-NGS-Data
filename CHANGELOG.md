@@ -2,6 +2,13 @@
 
 # Change log
 
+## December 7, 2026 — NGS: build guide 1
+
+- `docs/build/`: the list of build guides, and guide 1, the bench build (the computer, the radio driver, one serial
+  per radio, the amplifiers' power, SatDump, the upload and its deploy key, and each chain tested on a stand), with a
+  check at the end of every step.
+- `station/DESIGN.md`: the radio driver as the RTL-SDR Blog V4 guide now gives it (the Osmocom repository).
+
 ## December 7, 2026 — NGS: Meteor frequencies and storage
 
 - `docs/SOURCES.md`: Meteor-M N2-4 on 137.900 MHz in late 2026 (137.100 MHz alternate); N2-3 on 137.900 MHz.

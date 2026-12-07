@@ -100,7 +100,7 @@ schedule kept by hand from the announcements.**
 | Part | Choice |
 |---|---|
 | OS | Raspberry Pi OS Lite, 64-bit, Debian 12 "bookworm" (for the SatNOGS client), headless, reached over SSH |
-| Radio driver | The RTL-SDR Blog driver, built from `rtlsdrblog/rtl-sdr-blog` after purging the stock `librtlsdr`, with the DVB-T drivers blacklisted; `rtl_test -t` must report the V4 with no "PLL not locked" (RTL-SDR Blog V4L guide) |
+| Radio driver | Built from source after purging the stock `librtlsdr`, with the DVB-T drivers blacklisted; the RTL-SDR Blog V4 guide now (Dec 7, 2026) builds the Osmocom `rtl-sdr` repository, which supports the V4 (`docs/build/1-bench-build.md`, step 4); `rtl_test -t` must report the V4 with no "PLL not locked" (RTL-SDR Blog V4L guide) |
 | Bias tees | The radios' own 4.5 V bias tees (up to 180 mA) only for the Meteor and SatNOGS chains, turned on per radio (`rtl_biast -d <n> -b 1` or the program's own setting); off for the GOES and ISS chains, which use external bias tees |
 | Meteor frequency | 137.900 MHz for both satellites in late 2026, 137.100 MHz the alternate (`docs/SOURCES.md`); the operators switch with little notice, so the setting is one line in `station/config.local.*`, checked against the community status logs when passes stop decoding |
 | One radio per program | A unique serial on each radio, and each program bound to its serial |

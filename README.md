@@ -17,15 +17,15 @@ and replaces none of them.
 | ISS packet radio (APRS) | ISS | 145.825 MHz | Counts only, never the messages |
 | Amateur and CubeSat telemetry | Many, through SatNOGS | About 435–438 MHz (UHF) | Links to the station's public SatNOGS observations |
 
-Status: **planned** (decided Dec 4, 2026). The station is not built yet; this repository holds the format, the rules
-and the checks that every upload must pass.
+Status: **planned** (decided Dec 4, 2026). The station is not built yet; this repository holds the format, the rules,
+the checks that every upload must pass, the station's upload software and the build guides.
 
 ## How the repository is organised
 
 There are two branches:
 
-- **`main`**: the documents, the format, the checks and, later, the station's upload software (`station/`). Its history
-  is kept.
+- **`main`**: the documents, the format, the checks and the station's software (`station/`; the upload written
+  Dec 7, 2026). Its history is kept.
 - **`data`**: the published data only (`index.json` and the files it lists). The station rebuilds this branch as a
   single commit on every upload, so its size stays bounded and old pictures leave the repository entirely
   (`docs/RETENTION.md`).
@@ -39,6 +39,7 @@ The NEDAP site reads `index.json` from the `data` branch:
 | [docs/PRIVACY.md](docs/PRIVACY.md) | What is never published: the station's location in any form, and messages addressed to people |
 | [docs/RETENTION.md](docs/RETENTION.md) | How uploads are made and how old data is removed |
 | [docs/SOURCES.md](docs/SOURCES.md) | Each signal's frequency, status, terms and credit, with the reference and the date checked |
+| [docs/build/](docs/build/README.md) | The build guides, step by step with a check at each step (guide 1, the bench build, written Dec 7, 2026) |
 | [LICENSE.md](LICENSE.md) | The licence of the code and the terms of each kind of data |
 | [CHANGELOG.md](CHANGELOG.md) | Every change |
 
