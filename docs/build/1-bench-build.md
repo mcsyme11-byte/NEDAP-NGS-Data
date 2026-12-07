@@ -45,9 +45,18 @@ the SatNOGS client needs it, `station/DESIGN.md`).
 sudo apt update && sudo apt full-upgrade -y && sudo reboot
 ```
 
-With the SSD: log in again, copy the system to it with Raspberry Pi's own SD Card Copier or Imager (target: the NVMe
-drive), then `sudo raspi-config` → Advanced Options → Boot Order → **NVMe/USB Boot**, and reboot. Keep the microSD card
-as a recovery copy, labelled with the date.
+With the SSD: log in again and check that `lsblk` lists `nvme0n1`. Copy the running system to it with rpi-clone (Jeff
+Geerling's maintained version, which supports NVMe; the original is no longer maintained), then set the Pi to boot
+from it:
+
+```
+git clone https://github.com/geerlingguy/rpi-clone.git
+cd rpi-clone && sudo cp rpi-clone rpi-clone-setup /usr/local/sbin && cd ..
+sudo rpi-clone nvme0n1                 # answer the questions; it copies the whole system and makes it bootable
+sudo raspi-config                      # Advanced Options → Boot Order → NVMe/USB Boot; then Finish and reboot
+```
+
+Keep the microSD card as a recovery copy, labelled with the date.
 
 **Check:** `findmnt /` shows `/dev/nvme0n1p2` (SSD) or `/dev/mmcblk0p2` (microSD), as intended, and
 `vcgencmd get_throttled` prints `throttled=0x0` (no power or heat problem).
@@ -181,5 +190,6 @@ written before that work starts.
 
 - RTL-SDR Blog, V4 user guide (driver install, the bias tee's 4.5 V and 180 mA, the warning about DC-shorted
   antennas, the EEPROM strings), checked Dec 7, 2026.
-- Raspberry Pi documentation (Imager, raspi-config boot order), and the Raspberry Pi SSD Kit's product page.
+- Raspberry Pi documentation (Imager, raspi-config boot order), the Raspberry Pi SSD Kit's product page, and
+  rpi-clone (github.com/geerlingguy/rpi-clone; Jeff Geerling, "NVMe SSD boot with the Raspberry Pi 5").
 - `station/DESIGN.md` (Dec 6, 2026) and `docs/SOURCES.md` in this repository.
