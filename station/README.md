@@ -2,7 +2,8 @@
 
 # Station software
 
-Not written yet. The software that runs on the station computer (a Raspberry Pi 5) will live here:
+Not written yet; its research and design are in [`DESIGN.md`](DESIGN.md) (Dec 6, 2026). The software that runs on the
+station computer (a Raspberry Pi 5) will live here:
 
 - the receiving set-up for each of the four radios (GOES full time; Meteor; the ISS; SatNOGS), with SatDump and the SatNOGS
   client;

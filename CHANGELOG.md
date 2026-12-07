@@ -2,6 +2,14 @@
 
 # Change log
 
+## December 6, 2026 — Station software researched
+
+- `station/DESIGN.md`: the research and design of the station software, before the hardware arrives: how a signal
+  becomes a picture, which tool for which signal, the four chains (SatDump for GOES and Meteor, `rtl_fm` with an SSTV
+  decoder and Dire Wolf for the ISS, the SatNOGS client), the shared set-up, the upload and the order of work, with
+  what is still to test.
+- `docs/SOURCES.md`: the ISS frequencies checked; SSTV differs by event and is checked for each event.
+
 ## December 4, 2026 — Four antennas
 
 - Decided Dec 4, 2026: four antennas, each with its own radio: the dish (GOES), a 137 MHz QFH (Meteor), a 145.9 MHz

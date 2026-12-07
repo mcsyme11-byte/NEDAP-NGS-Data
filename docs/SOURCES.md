@@ -16,8 +16,8 @@ Meteor frequencies change at short notice, so they are checked again before each
 | Meteor-M N2-4 LRPT | Operational (launched Feb 29, 2024); LRPT listed at 137.900 and 137.100 MHz; moved to 137.1 MHz on May 7, 2024 | WMO OSCAR, Meteor-M N2-4; SatNOGS DB, satellite 59051 | Dec 4, 2026 (current frequency to confirm before use) |
 | Meteor-M N2-3 LRPT | Operational; its antenna did not deploy fully, so its signal is weaker; LRPT listed at 137.100 MHz | WMO OSCAR, Meteor-M N2-3; SatNOGS DB, satellite 57166 | Dec 4, 2026 (current frequency to confirm before use) |
 | NOAA-15, -18, -19 APT | Ended in 2025; not planned | | |
-| ISS SSTV (ARISS events) | 145.800 MHz, during announced events only | To confirm (ARISS) | To confirm |
-| ISS packet radio (APRS) | 145.825 MHz; counts only | To confirm (ARISS) | To confirm |
+| ISS SSTV (ARISS events) | During announced events only; the frequency and mode differ by event: PD120 on 145.800 MHz FM for the Russian-segment events (AMSAT-UK), Robot36 on 437.550 MHz listed by ARISS, 145.800 or 437.800 MHz listed by SkyRoof; each event checked when announced | AMSAT-UK, "ISS Slow Scan TV"; ARISS, "Contact the ISS"; SkyRoof user's guide | Dec 6, 2026 (per event) |
+| ISS packet radio (APRS) | 145.825 MHz (VHF packet uplink and downlink; UHF packet 437.825 MHz); counts only | ARISS, "Contact the ISS" | Dec 6, 2026 |
 | SatNOGS telemetry | About 435–438 MHz (UHF); per satellite from the SatNOGS DB | SatNOGS DB | Per observation |
 
 ## Terms and credits
