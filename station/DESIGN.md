@@ -12,7 +12,7 @@ Every chain runs the same seven steps. Knowing which step is failing is most of 
 
 | Step | What happens | Where |
 |---|---|---|
-| 1. Antenna | Catches the satellite's radio wave | Roof |
+| 1. Antenna | Catches the satellite's radio wave | The mast |
 | 2. Amplifier (LNA) | Boosts the weak signal before the long cable loses it | Next to the antenna |
 | 3. Coax | Carries it to the house | Wall and furnace room |
 | 4. Radio (SDR) | Turns the radio wave into numbers (I/Q samples) for the computer | RTL-SDR Blog V4L |
@@ -105,11 +105,13 @@ schedule kept by hand from the announcements.**
 | One radio per program | A unique serial on each radio, and each program bound to its serial |
 | Time | `chrony`, so pass times and TLE predictions are right |
 | Services | One systemd service per chain, each restarted on failure; a watchdog in the status |
-| Network | Ethernet to the router (by MoCA over the house coax, or powerline adapters) |
+| Network | Ethernet to a small switch and a powerline adapter, through the house wiring to the router (decided Dec 6, 2026); the sky camera joins the same switch |
 | Storage | **To decide:** GOES writes files all day, which wears an SD card; a small USB or NVMe SSD for the working files is the usual answer |
 
 USB: four radios at 2.4 million samples per second, 2 bytes each, are about 19 MB/s in all, within the Pi 5's USB
-capacity; the Pi 5's 1.6 A limit for all its USB ports is already planned for (`ground-station/README.md`).
+capacity; the Pi 5's 1.6 A limit for all its USB ports is already planned for (`ground-station/README.md`). With the
+ADS-B and meteor-radar radios (Dec 7, 2026), six radios are about 29 MB/s, still within the Pi 5's USB capacity, and
+they run from a powered USB hub.
 
 ## The upload (to write: `station/upload/`)
 

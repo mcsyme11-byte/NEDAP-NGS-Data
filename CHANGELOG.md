@@ -7,6 +7,8 @@
 - `station/DESIGN.md`: ADS-B (statistics only), the meteor-radar echo logger and the sky camera's own program, with
   the way its live picture is pushed within GitHub's limits.
 - `docs/SOURCES.md`: ADS-B and the meteor radar under the Radiocommunication Act (ISED's position on ADS-B to confirm).
+- `station/DESIGN.md`: the antennas are on a mast (not the roof); the network is powerline with a small switch; six
+  radios on a powered hub.
 
 ## December 6, 2026 — Station software researched
 
