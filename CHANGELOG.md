@@ -2,6 +2,11 @@
 
 # Change log
 
+## December 7, 2026 — NGS: sources confirmed
+
+- `docs/SOURCES.md`: GOES-19's position and frequency confirmed; NOAA's terms (public domain, credit "NOAA") and
+  ARISS's (sharing invited; each event's notice read first) recorded. Roshydromet/Roscosmos terms still to confirm.
+
 ## December 7, 2026 — NGS: build guide 1
 
 - `docs/build/`: the list of build guides, and guide 1, the bench build (the computer, the radio driver, one serial

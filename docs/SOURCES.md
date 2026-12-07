@@ -12,7 +12,7 @@ Meteor frequencies change at short notice, so they are checked again before each
 | Signal | Facts | Reference | Checked |
 |---|---|---|---|
 | GOES-18 (GOES-West) HRIT/EMWIN | Geostationary at 137° W; operational GOES-West since Jan 4, 2023; HRIT/EMWIN downlink 1694.1 MHz, 927 kbps | WMO OSCAR, GOES-18 (space.oscar.wmo.int/satellites/view/goes_18); NOAA GOES-R, "GOES-18 Post-Launch Testing and Transition to Operations" (137.0° W) | Dec 4, 2026 |
-| GOES-19 (GOES-East) HRIT/EMWIN | 75.2° W and 1694.1 MHz | To confirm (WMO OSCAR, GOES-19) | To confirm |
+| GOES-19 (GOES-East) HRIT/EMWIN | Geostationary at 75.2° W; operational GOES-East since Apr 7, 2025 (replacing GOES-16); HRIT/EMWIN downlink 1694.1 MHz | WMO OSCAR, GOES-19 (last updated 2025-11-17); NOAA OSPO, "HRIT/EMWIN" and the operational declaration of Apr 7, 2025 | Dec 7, 2026 |
 | Meteor-M N2-4 LRPT | Operational (launched Feb 29, 2024; end of life 2029 or later). LRPT on 137.900 MHz in late 2026, with 137.100 MHz as the alternate channel, used at times; the operators switch with little notice (it moved to 137.1 MHz on May 7, 2024, and was back on 137.9 MHz by November 2026, when passes were decoded with SatDump) | WMO OSCAR, Meteor-M N2-4 (last updated 2026-01-23); Signal Identification Wiki, "Low Rate Picture Transmission"; SDR-software issue reports of Nov 2026 (137.900 MHz primary, 137.100 alternate); usradioguy.com, Meteor M2 status log | Dec 7, 2026 (checked again before the station is set up) |
 | Meteor-M N2-3 LRPT | Operational; its antenna did not deploy fully, so its signal is weaker. LRPT on 137.900 MHz (WMO OSCAR lists 137.9125 MHz); 137.100 MHz also listed | WMO OSCAR, Meteor-M N2-3; SatNOGS DB, satellite 57166; Signal Identification Wiki, "Low Rate Picture Transmission" | Dec 7, 2026 |
 | NOAA-15, -18, -19 APT | Ended in 2025; not planned | | |
@@ -27,9 +27,9 @@ Meteor frequencies change at short notice, so they are checked again before each
 | Source | Terms | Credit line | Checked |
 |---|---|---|---|
 | SatNOGS | All data public and freely distributed under Creative Commons Attribution-ShareAlike 4.0 | "SatNOGS / Libre Space Foundation, CC BY-SA 4.0" | Dec 4, 2026 (db.satnogs.org/about) |
-| NOAA (GOES) | To confirm from NOAA's current statement on the use of its data | "NOAA" (to confirm) | To confirm |
+| NOAA (GOES) | NOAA's data and images are in the public domain unless marked otherwise; attribution to NOAA is requested, and the data may not be presented as official government material or used to imply an endorsement | "NOAA" | Dec 7, 2026 (NOAA OSPO, "Use of Data and Products"; NESDIS, satellite maps FAQ: cite as "NOAA") |
 | Roshydromet / Roscosmos (Meteor) | To confirm | "Roshydromet / Roscosmos" (to confirm) | To confirm |
-| ARISS (ISS SSTV) | To confirm | "ARISS" (to confirm) | To confirm |
+| ARISS (ISS SSTV) | ARISS invites everyone who receives its SSTV images to share them (its public SSTV gallery); some events ask receivers to hold images back for a time (Fram2, 2025: no posting until 72 hours after the mission), so each event's announcement is read before publishing | "ARISS" | Dec 7, 2026 (AMSAT-UK and ARRL notices of ARISS events) |
 
 Each source is also added to the NEDAP site's `CREDITS.md`, Credits page and Privacy page (if a visitor's browser
 contacts it) in the same change as its first appearance on the site.
