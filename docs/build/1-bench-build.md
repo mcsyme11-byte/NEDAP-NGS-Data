@@ -33,11 +33,13 @@ Test logs with times go in the private repository.
    HAT+ on top with the 16 mm stacking header and spacers that come with it.
 2. On the other computer, open Raspberry Pi Imager and write **Raspberry Pi OS Lite (64-bit)** to the microSD card.
    In its settings (the gear): hostname `ngs`, user `ngs` with a strong password, **SSH on, with public-key login
-   only**, Wi-Fi left empty, time zone **UTC** (the station works in UTC, like its data).
+   only** (Imager can use the other computer's existing SSH key; if it has none, create one first with
+   `ssh-keygen -t ed25519`), and Wi-Fi left empty. The time zone is set to UTC after the first login, with
+   `sudo timedatectl set-timezone UTC` (the station works in UTC, like its data).
 3. Put the card in the Pi, connect the network cable, then the power.
 
-**Check:** from the other computer, `ssh ngs@ngs.local` logs in, and `cat /etc/os-release` shows **bookworm** (Debian 12;
-the SatNOGS client needs it, `station/DESIGN.md`).
+**Check:** from the other computer, `ssh ngs@ngs.local` logs in, `cat /etc/os-release` shows **bookworm** (Debian 12;
+the SatNOGS client needs it, `station/DESIGN.md`), and after the time-zone command `date` ends in UTC.
 
 ## Step 2: up to date, and booting from the SSD (if bought)
 
@@ -129,8 +131,9 @@ to the amplifier's input:
 The index of a radio is its position in the `rtl_test` list. Turn each radio bias tee off again with `-b 0` before
 disconnecting anything.
 
-**Check:** each amplifier's power light comes on (the SAWbirds have one), and a multimeter across the amplifier's
-input end of the jumper reads about 4.3 to 4.6 V. Note each reading in the private test log.
+**Check:** each SAWbird's power light comes on when its power is turned on. The Uputronics preamp and the dish feed
+have no light to look at; they are confirmed in step 9, where their signal must appear. Note what was seen in the
+private test log. (The voltage at the far end of each long run is measured on installation day.)
 
 ## Step 7: SatDump
 
