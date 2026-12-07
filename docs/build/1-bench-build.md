@@ -11,8 +11,8 @@ Test logs with times go in the private repository.
 
 ## What is needed
 
-- The Raspberry Pi 5 kit (board, case, power supply, microSD card), and the SSD kit if it was bought
-  (`station/DESIGN.md`, "Storage").
+- The Raspberry Pi 5 kit (board, case, power supply, microSD card) and the Raspberry Pi SSD Kit
+  (`station/DESIGN.md`, "Storage", decided Dec 7, 2026).
 - The four RTL-SDR Blog V4L radios, the two external bias tees and their 5 V supply, the F-to-SMA adapters and short
   SMA jumpers, a few short lengths of RG6 with connectors fitted (for the bench).
 - The antennas and their amplifiers (LNAs).
@@ -29,7 +29,7 @@ Test logs with times go in the private repository.
 
 ## Step 1: the station computer
 
-1. Assemble the Pi 5 in its case with its cooler, as the kit's leaflet shows. If the SSD kit was bought, fit the M.2
+1. Assemble the Pi 5 in its case with its cooler, as the kit's leaflet shows. Fit the SSD kit's M.2
    HAT+ on top with the 16 mm stacking header and spacers that come with it.
 2. On the other computer, open Raspberry Pi Imager and write **Raspberry Pi OS (Legacy, 64-bit) Lite** to the
    microSD card. That is the Debian 12 "bookworm" version, which the SatNOGS client needs; Imager's first entry is now
@@ -43,13 +43,13 @@ Test logs with times go in the private repository.
 **Check:** from the other computer, `ssh ngs@ngs.local` logs in, `cat /etc/os-release` shows **bookworm** (Debian 12;
 the SatNOGS client needs it, `station/DESIGN.md`), and after the time-zone command `date` ends in UTC.
 
-## Step 2: up to date, and booting from the SSD (if bought)
+## Step 2: up to date, and booting from the SSD
 
 ```
 sudo apt update && sudo apt full-upgrade -y && sudo reboot
 ```
 
-With the SSD: log in again and check that `lsblk` lists `nvme0n1`. Copy the running system to it with rpi-clone (Jeff
+Log in again and check that `lsblk` lists `nvme0n1`. Copy the running system to it with rpi-clone (Jeff
 Geerling's maintained version, which supports NVMe; the original is no longer maintained), then set the Pi to boot
 from it:
 
@@ -62,7 +62,8 @@ sudo raspi-config                      # Advanced Options → Boot Order → NVM
 
 Keep the microSD card as a recovery copy, labelled with the date.
 
-**Check:** `findmnt /` shows `/dev/nvme0n1p2` (SSD) or `/dev/mmcblk0p2` (microSD), as intended, and
+**Check:** `findmnt /` shows `/dev/nvme0n1p2` (the SSD; `/dev/mmcblk0p2` means it still started from the
+microSD card, so the boot order is checked again), and
 `vcgencmd get_throttled` prints `throttled=0x0` (no power or heat problem).
 
 ## Step 3: correct time

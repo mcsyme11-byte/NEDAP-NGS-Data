@@ -107,7 +107,7 @@ schedule kept by hand from the announcements.**
 | Time | `chrony`, so pass times and TLE predictions are right |
 | Services | One systemd service per chain, each restarted on failure; a watchdog in the status |
 | Network | Ethernet to a small switch and a powerline adapter, through the house wiring to the router (decided Dec 6, 2026); the sky camera joins the same switch |
-| Storage | **Recommended (Dec 7, 2026), for the developer to decide:** the Raspberry Pi SSD Kit (a 256 GB NVMe SSD on the M.2 HAT+, CA$63.56 at DigiKey.ca on Dec 7, 2026; in production until at least January 2032), booting and working from the SSD, with the kit's microSD card kept as a recovery copy. GOES writes full-disk pictures of several megabytes many times an hour, all day, and microSD cards are not required to spread wear; the SSD is built for it and is up to ten times faster. Its rated ambient range (0 to 50 °C) suits the furnace room |
+| Storage | **Decided Dec 7, 2026:** the Raspberry Pi SSD Kit (a 256 GB NVMe SSD on the M.2 HAT+, CA$63.56 at DigiKey.ca on Dec 7, 2026; in production until at least January 2032), booting and working from the SSD, with the kit's microSD card kept as a recovery copy. GOES writes full-disk pictures of several megabytes many times an hour, all day, and microSD cards are not required to spread wear; the SSD is built for it and is up to ten times faster. Its rated ambient range (0 to 50 °C) suits the furnace room |
 
 USB: four radios at 2.4 million samples per second, 2 bytes each, are about 19 MB/s in all, within the Pi 5's USB
 capacity; the Pi 5's 1.6 A limit for all its USB ports is already planned for (`ground-station/README.md`). With the

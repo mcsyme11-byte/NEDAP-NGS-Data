@@ -2,6 +2,11 @@
 
 # Change log
 
+## December 7, 2026 — NGS: the SSD decided
+
+- `station/DESIGN.md` and build guide 1: the station runs from the Raspberry Pi SSD Kit (decided Dec 7, 2026); the
+  boot check says what to do if it still starts from the microSD card. `docs/SOURCES.md`: the ISED question sent.
+
 ## December 7, 2026 — NGS: sources confirmed
 
 - `docs/SOURCES.md`: GOES-19's position and frequency confirmed; NOAA's terms (public domain, credit "NOAA") and
