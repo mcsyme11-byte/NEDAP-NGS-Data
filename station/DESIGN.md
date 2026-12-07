@@ -102,11 +102,12 @@ schedule kept by hand from the announcements.**
 | OS | Raspberry Pi OS Lite, 64-bit, Debian 12 "bookworm" (for the SatNOGS client), headless, reached over SSH |
 | Radio driver | The RTL-SDR Blog driver, built from `rtlsdrblog/rtl-sdr-blog` after purging the stock `librtlsdr`, with the DVB-T drivers blacklisted; `rtl_test -t` must report the V4 with no "PLL not locked" (RTL-SDR Blog V4L guide) |
 | Bias tees | The radios' own 4.5 V bias tees (up to 180 mA) only for the Meteor and SatNOGS chains, turned on per radio (`rtl_biast -d <n> -b 1` or the program's own setting); off for the GOES and ISS chains, which use external bias tees |
+| Meteor frequency | 137.900 MHz for both satellites in late 2026, 137.100 MHz the alternate (`docs/SOURCES.md`); the operators switch with little notice, so the setting is one line in `station/config.local.*`, checked against the community status logs when passes stop decoding |
 | One radio per program | A unique serial on each radio, and each program bound to its serial |
 | Time | `chrony`, so pass times and TLE predictions are right |
 | Services | One systemd service per chain, each restarted on failure; a watchdog in the status |
 | Network | Ethernet to a small switch and a powerline adapter, through the house wiring to the router (decided Dec 6, 2026); the sky camera joins the same switch |
-| Storage | **To decide:** GOES writes files all day, which wears an SD card; a small USB or NVMe SSD for the working files is the usual answer |
+| Storage | **Recommended (Dec 7, 2026), for the developer to decide:** the Raspberry Pi SSD Kit (a 256 GB NVMe SSD on the M.2 HAT+, CA$63.56 at DigiKey.ca on Dec 7, 2026; in production until at least January 2032), booting and working from the SSD, with the kit's microSD card kept as a recovery copy. GOES writes full-disk pictures of several megabytes many times an hour, all day, and microSD cards are not required to spread wear; the SSD is built for it and is up to ten times faster. Its rated ambient range (0 to 50 °C) suits the furnace room |
 
 USB: four radios at 2.4 million samples per second, 2 bytes each, are about 19 MB/s in all, within the Pi 5's USB
 capacity; the Pi 5's 1.6 A limit for all its USB ports is already planned for (`ground-station/README.md`). With the

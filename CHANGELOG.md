@@ -2,6 +2,12 @@
 
 # Change log
 
+## December 7, 2026 — NGS: Meteor frequencies and storage
+
+- `docs/SOURCES.md`: Meteor-M N2-4 on 137.900 MHz in late 2026 (137.100 MHz alternate); N2-3 on 137.900 MHz.
+- `station/DESIGN.md`: the SSD recommended (Raspberry Pi SSD Kit, 256 GB), for the developer to decide; the Meteor
+  frequency kept as one setting.
+
 ## December 7, 2026 — NGS: ADS-B question to ISED
 
 - `docs/SOURCES.md`: ISED's general guidance recorded; no ADS-B-specific guidance found; the question drafted to
