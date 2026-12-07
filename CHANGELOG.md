@@ -2,6 +2,11 @@
 
 # Change log
 
+## December 7, 2026 — NGS: ADS-B question to ISED
+
+- `docs/SOURCES.md`: ISED's general guidance recorded; no ADS-B-specific guidance found; the question drafted to
+  ISED's Spectrum Management Operations Branch; nothing from ADS-B is published before the answer.
+
 ## December 7, 2026 — NGS: the upload written
 
 - `station/upload/`: the upload program (collect, prepare without metadata, prune to the window, index.json, check,
