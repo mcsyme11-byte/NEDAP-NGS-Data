@@ -2,6 +2,12 @@
 
 # Change log
 
+## December 7, 2026 — NGS: the additions designed
+
+- `station/DESIGN.md`: ADS-B (statistics only), the meteor-radar echo logger and the sky camera's own program, with
+  the way its live picture is pushed within GitHub's limits.
+- `docs/SOURCES.md`: ADS-B and the meteor radar under the Radiocommunication Act (ISED's position on ADS-B to confirm).
+
 ## December 6, 2026 — Station software researched
 
 - `station/DESIGN.md`: the research and design of the station software, before the hardware arrives: how a signal

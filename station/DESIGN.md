@@ -128,6 +128,41 @@ The station's status (`index.json`) reports, for each chain, whether it is runni
 the signal-to-noise ratio. The Data Updates chat adds an "NGS" entry to NEDAP's `dev/data_jobs.json`, so the daily
 Data health check notices a station that has stopped.
 
+## The additions (planned Dec 7, 2026)
+
+Three additions follow the first four chains (handoff of Dec 7, 2026 in NEDAP's `docs/handoffs/`; decisions in
+NEDAP's `ground-station/README.md`). Each is designed here before it is built.
+
+**ADS-B (aircraft).** Its own RTL-SDR Blog V4L, with a filtered 1090 MHz LNA at the antenna powered by the radio's
+bias tee. readsb decodes; tar1090 gives a map on the home network only, never public. A small program reads readsb's
+output and writes hourly aggregates (aircraft heard per hour and day, busiest hours, the highest and farthest
+aircraft) to `index.json`: no callsigns, registrations, tracks, positions, coverage map or range ring until the legal
+check (`docs/SOURCES.md`) allows more.
+
+**Meteor radar.** Its own V4L on a distant FM station's channel, found by listening at night; the channel and the
+station are kept in the private repository only. A Python echo logger watches a narrow band around the carrier,
+records each echo's time, strength and length, rejects aircraft reflections (long, with a drifting Doppler shift) and
+saves a spectrogram of the strongest echoes. It never records or keeps the program. Published: meteors per hour,
+shower nights against normal nights, a few spectrograms.
+
+**The sky camera and its program (decided Dec 7, 2026: written for NGS, in place of Allsky or indi-allsky).** A
+Raspberry Pi 5 (4 GB) with the HQ camera and a 1.55 mm fisheye lens under a heated dome at the top of the mast,
+powered and networked over one PoE cable. The program, built in stages:
+
+1. Capture: short exposures by day, long by night, with the switch at twilight set from the image's own brightness.
+2. Every frame: the 20° horizon mask, no overlay of place or position, metadata removed, a web-sized copy.
+3. The latest frame and `latest.json` (time, exposure, day or night, moon phase) pushed every 10–15 minutes; the page
+   shows "Last updated N minutes ago" and "Camera offline" past about 30 minutes.
+4. Tonight's timelapse (the last hour, hourly); each morning, last night's keogram, star trails and full timelapse.
+5. Meteor detection last (frame differences and straight-line detection, with satellites and aircraft rejected), and
+   then "seen vs heard": the camera's meteors beside the radar's echoes, night by night.
+
+**Pushing a live picture to GitHub.** GitHub Pages has a soft limit of 10 builds an hour; the page therefore reads the
+camera's files from this repository's `data` branch (raw links, cached for about 5 minutes), so nothing on the NEDAP
+site is rebuilt for it. The camera commits normally on each push and the `data` branch is squashed to one commit once
+a night, rather than force-pushed every few minutes; the latest frame and the last few nights are kept, older files
+pruned, as in `docs/RETENTION.md`. A different free host is looked at only if these limits prove too tight.
+
 ## Order of work
 
 1. On a desk, before the antennas: the OS, the driver, the serials, and each program started against a radio with no
@@ -135,7 +170,7 @@ Data health check notices a station that has stopped.
 2. The upload, tested with sample products against `dev/check_data.py`.
 3. With the antennas on a stand: GOES first (always on, easiest to judge), then Meteor, then SatNOGS, then the ISS at
    the next event.
-4. On the roof: the same services, with only the minimum elevations and gains adjusted.
+4. On the mast: the same services, with only the minimum elevations and gains adjusted.
 
 ## Sources (checked Dec 6, 2026)
 
@@ -149,3 +184,5 @@ Data health check notices a station that has stopped.
 - SatNOGS DB, satellites 57166 and 59051; WMO OSCAR, Meteor-M N2-3 and N2-4.
 - AMSAT-UK, "ISS Slow Scan TV"; ARISS, "Contact the ISS"; SkyRoof user's guide, "Receive SSTV".
 - slowrx (Rust port, docs.rs), Open-SSTV, `raufaser/pd120_decoder`, `colaclanth/sstv` (GitHub).
+- GitHub Docs, "GitHub Pages limits" (soft limit of 10 builds an hour, 100 GB a month), checked Dec 7, 2026.
+- Justice Laws, Radiocommunication Act, s. 2, 9(2), 9(3), checked Dec 7, 2026.

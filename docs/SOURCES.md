@@ -19,6 +19,8 @@ Meteor frequencies change at short notice, so they are checked again before each
 | ISS SSTV (ARISS events) | During announced events only; the frequency and mode differ by event: PD120 on 145.800 MHz FM for the Russian-segment events (AMSAT-UK), Robot36 on 437.550 MHz listed by ARISS, 145.800 or 437.800 MHz listed by SkyRoof; each event checked when announced | AMSAT-UK, "ISS Slow Scan TV"; ARISS, "Contact the ISS"; SkyRoof user's guide | Dec 6, 2026 (per event) |
 | ISS packet radio (APRS) | 145.825 MHz (VHF packet uplink and downlink; UHF packet 437.825 MHz); counts only | ARISS, "Contact the ISS" | Dec 6, 2026 |
 | SatNOGS telemetry | About 435–438 MHz (UHF); per satellite from the SatNOGS DB | SatNOGS DB | Per observation |
+| ADS-B (aircraft; planned Dec 7, 2026) | 1090 MHz; not broadcasting. Subsection 9(2) of the Radiocommunication Act forbids intercepting and using or divulging a radiocommunication other than broadcasting, except as prescribed or with the originator's (or intended recipient's) permission; subsection 9(3) exempts broadcasting. ISED's position on publishing aircraft data: to confirm. Until then, aggregate statistics only | Justice Laws, Radiocommunication Act, R.S.C. 1985, c. R-2 (current to 2026-05-26), s. 2, 9(2), 9(3) | Dec 7, 2026 (ISED's position to confirm) |
+| Meteor radar (planned Dec 7, 2026) | Echoes of a distant FM broadcast station (88–108 MHz) off meteor trails; broadcasting is exempt from 9(2), and only echo timing, strength and length are recorded, never the program. The station used is kept private | Radiocommunication Act, s. 9(3) | Dec 7, 2026 |
 
 ## Terms and credits
 
