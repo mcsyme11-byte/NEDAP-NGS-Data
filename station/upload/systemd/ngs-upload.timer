@@ -1,0 +1,13 @@
+# NEDAP Ground Station (NGS) · station/upload/systemd/ngs-upload.timer · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# Every 15 minutes (docs/RETENTION.md: at most once every 15 minutes for GOES); runs never overlap.
+[Unit]
+Description=NGS upload every 15 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+RandomizedDelaySec=60
+Persistent=true
+
+[Install]
+WantedBy=timers.target

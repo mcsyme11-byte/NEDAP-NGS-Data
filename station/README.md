@@ -2,14 +2,14 @@
 
 # Station software
 
-Not written yet; its research and design are in [`DESIGN.md`](DESIGN.md) (Dec 6, 2026). The software that runs on the
-station computer (a Raspberry Pi 5) will live here:
+Its research and design are in [`DESIGN.md`](DESIGN.md) (Dec 6, 2026). The software that runs on the station computer
+(a Raspberry Pi 5) lives here. **Written:** the upload, [`upload/`](upload/README.md) (Dec 7, 2026), with its tests.
+**Still to write:**
 
 - the receiving set-up for each of the four radios (GOES full time; Meteor; the ISS; SatNOGS), with SatDump and the SatNOGS
   client;
-- the upload: collect, prepare (resize, strip metadata), prune, check with `dev/check_data.py`, push to the `data`
-  branch, queue and retry when offline (`docs/RETENTION.md`);
 - the station's status for `index.json`.
 
-Settings that differ per station, including anything that holds the station's position (which the receiving software
-needs), stay in `station/config.local.*` on the station only. That pattern is in `.gitignore` and is never committed.
+The upload's settings are described in [`config.example.toml`](config.example.toml). Settings that differ per
+station, including anything that holds the station's position (which the receiving software needs), stay in
+`station/config.local.*` on the station only. That pattern is in `.gitignore` and is never committed.

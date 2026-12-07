@@ -100,7 +100,8 @@ def check_index(root, problems, listed):
         problems.append('index.json is missing')
         return
     try:
-        idx = json.load(open(p, encoding='utf-8'))
+        with open(p, encoding='utf-8') as fh:
+            idx = json.load(fh)
     except ValueError as e:
         problems.append(f'index.json: not valid JSON ({e})')
         return
@@ -149,7 +150,8 @@ def check(root):
                 continue
             if size > MAX_FILE:
                 problems.append(f'{rel}: {size / 1048576:.1f} MB is over the 5 MB limit')
-            b = open(full, 'rb').read()
+            with open(full, 'rb') as fh:
+                b = fh.read()
             if ext == '.json':
                 try:
                     walk_json(json.loads(b.decode('utf-8')), '', problems, rel)

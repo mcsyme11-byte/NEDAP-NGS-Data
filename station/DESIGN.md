@@ -113,7 +113,7 @@ capacity; the Pi 5's 1.6 A limit for all its USB ports is already planned for (`
 ADS-B and meteor-radar radios (Dec 7, 2026), six radios are about 29 MB/s, still within the Pi 5's USB capacity, and
 they run from a powered USB hub.
 
-## The upload (to write: `station/upload/`)
+## The upload (written Dec 7, 2026: [`upload/`](upload/README.md))
 
 A Python program run by a systemd timer every few minutes:
 

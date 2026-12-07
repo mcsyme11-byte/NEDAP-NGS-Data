@@ -1,0 +1,14 @@
+# NEDAP Ground Station (NGS) · station/upload/systemd/ngs-upload.service · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# One run of the upload; started by ngs-upload.timer. Installed as in station/upload/README.md.
+[Unit]
+Description=NGS upload (collect, prepare, prune, check, publish)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ngs
+WorkingDirectory=/home/ngs/NEDAP-NGS-Data/station/upload
+ExecStart=/usr/bin/python3 -m ngs_upload --config /home/ngs/NEDAP-NGS-Data/station/config.local.toml
+Nice=10
+TimeoutStartSec=20min

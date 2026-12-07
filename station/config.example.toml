@@ -1,0 +1,16 @@
+# NEDAP Ground Station (NGS) · station/config.example.toml · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# The station's settings for the upload. Copy to station/config.local.toml on the station and fill in; that file is
+# in .gitignore and is never committed. Nothing here may hold the station's position (docs/PRIVACY.md).
+
+inbox = "~/ngs/inbox"            # where the receiving chains leave finished products (station/upload/README.md)
+state = "~/ngs/upload-state"     # the upload's working folder (site copy, catalog, git folder); about 600 MB at most
+remote = "git@github.com:mcsyme11-byte/NEDAP-NGS-Data.git"
+ssh_key = "~/.ssh/ngs_data_deploy"   # the deploy key's path; the key itself stays on the station only
+branch = "data"
+
+goes_satellite = "GOES-18"       # the satellite chosen by the sky check
+goes_max_px = 1808               # longest side of a published GOES picture
+meteor_max_px = 2600
+sstv_max_px = 1024
+jpeg_quality = 85
+retry_max_minutes = 60           # longest wait between attempts while GitHub cannot be reached

@@ -2,6 +2,15 @@
 
 # Change log
 
+## December 7, 2026 — NGS: the upload written
+
+- `station/upload/`: the upload program (collect, prepare without metadata, prune to the window, index.json, check,
+  one-commit publish to `data`, retry when offline), its settings example (`station/config.example.toml`), the
+  systemd service and timer, and 13 tests with made-up products and a local repository; tested on Python 3.11 with
+  Pillow 9.4 (as on the station) and on Python 3.13.
+- `.github/workflows/check.yml`: the upload's tests run on every push to `main`, on Python 3.11 with Pillow 9.4.
+- `dev/check_data.py`: files are closed after reading (no change to what it checks; self-test passes).
+
 ## December 7, 2026 — NGS: the additions designed
 
 - `station/DESIGN.md`: ADS-B (statistics only), the meteor-radar echo logger and the sky camera's own program, with
