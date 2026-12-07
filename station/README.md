@@ -3,7 +3,7 @@
 # Station software
 
 Its research and design are in [`DESIGN.md`](DESIGN.md) (Dec 6, 2026). The software that runs on the station computer
-(a Raspberry Pi 5) lives here. **Written:** the upload, [`upload/`](upload/README.md) (Dec 7, 2026), with its tests.
+(a mini PC running Debian, decided Dec 7, 2026) lives here. **Written:** the upload, [`upload/`](upload/README.md) (Dec 7, 2026), with its tests.
 **Still to write:**
 
 - the receiving set-up for each of the four radios (GOES full time; Meteor; the ISS; SatNOGS), with SatDump and the SatNOGS

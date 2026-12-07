@@ -38,8 +38,8 @@ schedule kept by hand from the announcements.**
 ### 1. GOES (dish, radio 1, external bias tee)
 
 - **Software:** SatDump in headless (CLI) mode, started at boot by a systemd service that restarts it if it stops.
-  A widely used guide runs it on a Raspberry Pi 5 with 8 GB and reports the Pi 5 8 GB performed best (usradioguy.com,
-  "Receiving GOES HRIT with SatDump").
+  A widely used guide runs it headless on a Raspberry Pi 5 with 8 GB (usradioguy.com, "Receiving GOES HRIT with
+  SatDump"); the station's mini PC (decided Dec 7, 2026) is faster still.
 - **Command (from that guide; to check against the installed version):**
   `satdump live goes_hrit <output folder> --source rtlsdr --samplerate 2.4e6 --frequency 1694.1e6 --gain 40 --fill_missing`.
   The guide notes a sample rate of 1.536e6 sometimes gives a better signal-to-noise ratio. SatDump 2.0 (in alpha in
@@ -48,7 +48,7 @@ schedule kept by hand from the announcements.**
 - **Health:** the signal-to-noise ratio and the error counts SatDump reports go into the station's status; Nooelec's
   guide asks for about 6 dB of SNR or more.
 - **CPU:** HRIT is the heaviest job. goestools' guide notes HRIT demodulation took 96 % of one core of a Raspberry Pi
-  2; the Pi 5 is several times faster, with four cores.
+  2; the station's Intel N150 is many times faster, with four cores, and leaves room for the project's own decoder.
 
 ### 2. Meteor (QFH, radio 2, radio's own bias tee)
 
@@ -88,8 +88,9 @@ schedule kept by hand from the announcements.**
 
 - **Software:** the SatNOGS client, the official Docker image (`librespace/satnogs-client`) with `rigctld`. It pulls
   observation jobs from the SatNOGS network, runs them and uploads the results there (SatNOGS Client documentation).
-- **OS:** a community install guide (Dec 2025) recommends Raspberry Pi OS Lite on Debian 12 "bookworm", since the
-  client didn't yet support Debian 13 "trixie"; this sets the station's OS unless that has changed by install day.
+- **OS:** the native install (SatNOGS Client Ansible) lagged behind Debian 13 "trixie" in a community guide of Dec
+  2025; the official Docker image is published for `linux/amd64` (Docker Hub, checked Dec 7, 2026), so on the mini PC
+  the client runs in Docker and the host's Debian version does not matter to it.
 - **Registration:** the station is registered on network.satnogs.org with its position rounded (`docs/PRIVACY.md`);
   the API key is kept in `station/config.local.*` only.
 - **RTL-SDR Blog V4:** SatNOGS users run the V4 with the RTL-SDR Blog driver, and SoapySDR lists a `biastee` setting
@@ -99,7 +100,8 @@ schedule kept by hand from the announcements.**
 
 | Part | Choice |
 |---|---|
-| OS | Raspberry Pi OS Lite, 64-bit, Debian 12 "bookworm" (for the SatNOGS client), headless, reached over SSH |
+| Computer | A mini PC with an Intel N150 processor (four cores), 16 GB of memory and a 500 GB SSD (decided Dec 7, 2026, in place of the Raspberry Pi 5), on the furnace-room shelf; set to start again by itself after a power cut ("restore on AC power loss" in its firmware settings) |
+| OS | Debian 13 "trixie", 64-bit (amd64), with no desktop, installed from a USB stick over the Windows it ships with; headless after setup, reached over SSH from the developer's computer |
 | Radio driver | Built from source after purging the stock `librtlsdr`, with the DVB-T drivers blacklisted; the RTL-SDR Blog V4 guide now (Dec 7, 2026) builds the Osmocom `rtl-sdr` repository, which supports the V4 (`docs/build/1-bench-build.md`, step 4); `rtl_test -t` must report the V4 with no "PLL not locked" (RTL-SDR Blog V4L guide) |
 | Bias tees | The radios' own 4.5 V bias tees (up to 180 mA) only for the Meteor and SatNOGS chains, turned on per radio (`rtl_biast -d <n> -b 1` or the program's own setting); off for the GOES and ISS chains, which use external bias tees |
 | Meteor frequency | 137.900 MHz for both satellites in late 2026, 137.100 MHz the alternate (`docs/SOURCES.md`); the operators switch with little notice, so the setting is one line in `station/config.local.*`, checked against the community status logs when passes stop decoding |
@@ -107,12 +109,17 @@ schedule kept by hand from the announcements.**
 | Time | `chrony`, so pass times and TLE predictions are right |
 | Services | One systemd service per chain, each restarted on failure; a watchdog in the status |
 | Network | Ethernet to a small switch and a powerline adapter, through the house wiring to the router (decided Dec 6, 2026); the sky camera joins the same switch |
-| Storage | **Decided Dec 7, 2026:** the Raspberry Pi SSD Kit (a 256 GB NVMe SSD on the M.2 HAT+, CA$63.56 at DigiKey.ca on Dec 7, 2026; in production until at least January 2032), booting and working from the SSD, with the kit's microSD card kept as a recovery copy. GOES writes full-disk pictures of several megabytes many times an hour, all day, and microSD cards are not required to spread wear; the SSD is built for it and is up to ten times faster. Its rated ambient range (0 to 50 °C) suits the furnace room |
+| Storage | The mini PC's own 500 GB SSD (decided Dec 7, 2026). GOES writes full-disk pictures of several megabytes many times an hour, all day; an SSD is built for constant writing, where a microSD card is not. The build guides rebuild the system on a fresh install; the station's settings file (`station/config.local.*`, which holds its position and keys) is copied to a USB stick kept at home, never to a repository |
 
-USB: four radios at 2.4 million samples per second, 2 bytes each, are about 19 MB/s in all, within the Pi 5's USB
-capacity; the Pi 5's 1.6 A limit for all its USB ports is already planned for (`ground-station/README.md`). With the
-ADS-B and meteor-radar radios (Dec 7, 2026), six radios are about 29 MB/s, still within the Pi 5's USB capacity, and
-they run from a powered USB hub.
+USB: four radios at 2.4 million samples per second, 2 bytes each, are about 19 MB/s in all, far within the mini PC's
+USB 3 ports (one radio per port; each port supplies 900 mA, and a radio with its amplifier draws under 400 mA). With
+the ADS-B and meteor-radar radios (Dec 7, 2026), six radios are about 29 MB/s, still well within it, and they run
+from a powered USB hub, since the computer has fewer than six ports.
+
+Software written for the project (decided Dec 7, 2026): each chain starts on its proven decoder, so the station
+publishes from the first day, and is then replaced by the project's own decoder, run beside the proven one until
+their outputs match: ADS-B, ISS packet radio (APRS), ISS SSTV, pass prediction and scheduling, Meteor LRPT and, last,
+GOES HRIT. Kept as they are: the radio driver and the SatNOGS client, which the SatNOGS network requires.
 
 ## The upload (written Dec 7, 2026: [`upload/`](upload/README.md))
 
@@ -179,7 +186,8 @@ pruned, as in `docs/RETENTION.md`. A different free host is looked at only if th
 
 - SatDump: GitHub `satdump/satdump` and `docs.satdump.org` (CLI live mode, the autotrack configuration, SatDump 2.0
   alpha).
-- usradioguy.com, "Receiving GOES HRIT with SatDump" (headless Pi command, Pi 5 8 GB, systemd service).
+- usradioguy.com, "Receiving GOES HRIT with SatDump" (headless command, Pi 5 8 GB, systemd service).
+- Docker Hub, `librespace/satnogs-client` (images for linux/amd64, arm64 and arm/v7), checked Dec 7, 2026.
 - goestools documentation, "A minimal LRIT/HRIT receiver" (HRIT CPU load on a Raspberry Pi 2).
 - Nooelec, "Receiving Weather Satellite Images Using SatDump" (about 6 dB SNR or more).
 - RTL-SDR Blog, V4 and V4L user guides (driver, 4.5 V bias tee, 180 mA, `rtl_biast`).

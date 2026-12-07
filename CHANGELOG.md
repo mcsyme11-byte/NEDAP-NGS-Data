@@ -2,6 +2,12 @@
 
 # Change log
 
+## December 7, 2026 — NGS: the mini PC
+
+- `station/DESIGN.md`: the station computer is a mini PC running Debian 13, with the SatNOGS client in its official
+  Docker image; the plan for the project's own decoders. Build guide 1: steps 1 and 2 rewritten (Debian from a USB
+  stick, SSH from the developer's computer, start after a power cut); the Raspberry Pi steps removed.
+
 ## December 7, 2026 — NGS: the SSD decided
 
 - `station/DESIGN.md` and build guide 1: the station runs from the Raspberry Pi SSD Kit (decided Dec 7, 2026); the

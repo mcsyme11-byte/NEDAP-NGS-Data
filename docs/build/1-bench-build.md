@@ -11,12 +11,15 @@ Test logs with times go in the private repository.
 
 ## What is needed
 
-- The Raspberry Pi 5 kit (board, case, power supply, microSD card) and the Raspberry Pi SSD Kit
-  (`station/DESIGN.md`, "Storage", decided Dec 7, 2026).
+- The station computer: a mini PC with an Intel N150 processor, 16 GB of memory and a 500 GB SSD, with its power
+  supply (`station/DESIGN.md`, "Shared set-up", decided Dec 7, 2026).
+- For the one-time setup only: a USB stick of 8 GB or more (it is erased), a screen with an HDMI input and a USB
+  keyboard. After setup the computer runs without them.
 - The four RTL-SDR Blog V4L radios, the two external bias tees and their 5 V supply, the F-to-SMA adapters and short
   SMA jumpers, a few short lengths of RG6 with connectors fitted (for the bench).
 - The antennas and their amplifiers (LNAs).
-- A computer on the home network to log in from, and a network cable to the router (or the powerline adapters).
+- The developer's computer on the home network, to log in from, and a network cable to the router (or the powerline
+  adapters).
 - Painter's tape and a marker, to label each radio and cable.
 
 ## Safety rules for the whole guide
@@ -27,44 +30,60 @@ Test logs with times go in the private repository.
 2. **Coax is connected and disconnected only with the bias tees off** and the external 5 V supply unplugged.
 3. Outdoor tests only on a dry day, with the stand weighed down against wind, and nothing near power lines.
 
-## Step 1: the station computer
+## Step 1: Debian on the station computer
 
-1. Assemble the Pi 5 in its case with its cooler, as the kit's leaflet shows. Fit the SSD kit's M.2
-   HAT+ on top with the 16 mm stacking header and spacers that come with it.
-2. On the other computer, open Raspberry Pi Imager and write **Raspberry Pi OS (Legacy, 64-bit) Lite** to the
-   microSD card. That is the Debian 12 "bookworm" version, which the SatNOGS client needs; Imager's first entry is now
-   the newer Debian 13 "trixie" version (October 2026 release), which is not the one to use.
-   In its settings (the gear): hostname `ngs`, user `ngs` with a strong password, **SSH on, with public-key login
-   only** (Imager can use the other computer's existing SSH key; if it has none, create one first with
-   `ssh-keygen -t ed25519`), and Wi-Fi left empty. The time zone is set to UTC after the first login, with
-   `sudo timedatectl set-timezone UTC` (the station works in UTC, like its data).
-3. Put the card in the Pi, connect the network cable, then the power.
+The mini PC comes with Windows. It is replaced by Debian 13 "trixie" (64-bit, no desktop); Windows is not started and
+no Microsoft account is used.
 
-**Check:** from the other computer, `ssh ngs@ngs.local` logs in, `cat /etc/os-release` shows **bookworm** (Debian 12;
-the SatNOGS client needs it, `station/DESIGN.md`), and after the time-zone command `date` ends in UTC.
-
-## Step 2: up to date, and booting from the SSD
-
-```
-sudo apt update && sudo apt full-upgrade -y && sudo reboot
-```
-
-Log in again and check that `lsblk` lists `nvme0n1`. Copy the running system to it with rpi-clone (Jeff
-Geerling's maintained version, which supports NVMe; the original is no longer maintained), then set the Pi to boot
-from it:
+1. On the developer's computer, download Debian's small installer, the **netinst ISO for amd64**, from
+   `debian.org/distrib/netinst`, and write it to the USB stick with Rufus (`rufus.ie`; on Windows) or balenaEtcher.
+   Writing erases the stick.
+2. Connect the mini PC to the screen, the keyboard and the network cable, put in the USB stick, then the power. Press
+   the boot-menu key shown at start-up (F7 on Beelink models) and choose the USB stick.
+3. In the installer, choose **Install** (the text installer), then:
+   - language, country and keyboard as wanted; time zone any (it is set to UTC later);
+   - hostname `ngs`, domain empty;
+   - **root password left empty**, so the user below gets administrator rights through `sudo`;
+   - user `ngs`, with a strong password, written down and kept safely, never in a repository;
+   - partitioning: **Guided, use entire disk**, the internal SSD, all files in one partition. This erases Windows;
+   - software selection: **untick** "Debian desktop environment" and "GNOME"; **tick** "SSH server" and "standard
+     system utilities".
+4. Take out the USB stick when asked, and let it restart. Log in on the screen as `ngs`, then:
 
 ```
-git clone https://github.com/geerlingguy/rpi-clone.git
-cd rpi-clone && sudo cp rpi-clone rpi-clone-setup /usr/local/sbin && cd ..
-sudo rpi-clone nvme0n1                 # answer the questions; it copies the whole system and makes it bootable
-sudo raspi-config                      # Advanced Options → Boot Order → NVMe/USB Boot; then Finish and reboot
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y avahi-daemon        # lets the developer's computer find it as ngs.local
+sudo timedatectl set-timezone UTC       # the station works in UTC, like its data
 ```
 
-Keep the microSD card as a recovery copy, labelled with the date.
+**Check:** `cat /etc/os-release` shows **trixie** (Debian 13), `lsblk` shows the internal SSD holding `/`, and `date`
+ends in UTC.
 
-**Check:** `findmnt /` shows `/dev/nvme0n1p2` (the SSD; `/dev/mmcblk0p2` means it still started from the
-microSD card, so the boot order is checked again), and
-`vcgencmd get_throttled` prints `throttled=0x0` (no power or heat problem).
+## Step 2: run it from the developer's computer, and after power cuts
+
+From here on, the mini PC is used only from the developer's computer, over the home network (SSH: a text window that
+types into the station). On Windows, open **Terminal** (or PowerShell):
+
+```
+ssh-keygen -t ed25519                   # only if this computer has no SSH key yet; press Enter at each question
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh ngs@ngs.local "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+ssh ngs@ngs.local                       # should now log in without asking for the password
+```
+
+Then, logged in to the station, allow key login only:
+
+```
+echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/ngs.conf
+sudo systemctl restart ssh
+```
+
+Finally, so the station starts again by itself after a power cut: restart it, press the firmware-settings key at
+start-up (Delete on Beelink models), find the power setting (often "Restore on AC Power Loss" or "Power On after Power
+Fail", under Chipset or Power), set it to **Power On**, then save and exit. The screen and keyboard can now be put away.
+
+**Check:** `ssh ngs@ngs.local` from the developer's computer logs in with no password asked; unplugging the mini PC's
+power and plugging it back in makes it start again and reachable by SSH within two minutes; `sensors` (after
+`sudo apt install -y lm-sensors`) shows the processor below 80 °C.
 
 ## Step 3: correct time
 
@@ -116,8 +135,8 @@ rtl_eeprom -d 0 -s 00000001      # answer y; then unplug and plug the radio back
 Only the serial is changed: the manufacturer and product strings are never touched, because the driver reads them to
 recognise a V4 (RTL-SDR Blog, V4 guide). Put the label on the radio and on its cable.
 
-**Check:** with all four plugged in, `rtl_test` lists four devices with serials 00000001 to 00000004, and
-`vcgencmd get_throttled` still prints `throttled=0x0`.
+**Check:** with all four plugged in, one per USB port, `rtl_test` lists four devices with serials 00000001 to
+00000004, and `sudo dmesg | grep -i over-current` prints nothing.
 
 ## Step 6: the amplifiers and their power
 
@@ -141,7 +160,7 @@ private test log. (The voltage at the far end of each long run is measured on in
 ## Step 7: SatDump
 
 Build SatDump as its documentation says for Debian (docs.satdump.org, "Building", Linux), using the current stable
-release. Building takes a while on a Pi.
+release.
 
 **Check:** `satdump version` prints the version; note it in the test log.
 
@@ -183,7 +202,8 @@ jumpers. One chain at a time, in this order:
    **Check:** a picture comes out of the pass. If nothing decodes, try 137.100 MHz on the next pass.
 3. **ISS (R3):** the 145.9 MHz EggNOGS upright. On any ISS pass, listen on 145.825 MHz (packet radio).
    **Check:** packet bursts are heard and counted. SSTV is tested at the next announced ARISS event.
-4. **SatNOGS (R4):** installed and registered as `station/DESIGN.md` says (position rounded to one decimal or coarser,
+4. **SatNOGS (R4):** Docker installed (`sudo apt install -y docker.io docker-compose`), then the SatNOGS client's
+   official Docker image installed and the station registered as `station/DESIGN.md` says (position rounded to one decimal or coarser,
    `docs/PRIVACY.md`). **Check:** a first test observation is scheduled and shows a waterfall on the SatNOGS network.
 
 ## When it is done
@@ -196,7 +216,7 @@ written before that work starts.
 
 - RTL-SDR Blog, V4 user guide (driver install, the bias tee's 4.5 V and 180 mA, the warning about DC-shorted
   antennas, the EEPROM strings), checked Dec 7, 2026.
-- Raspberry Pi OS downloads page (the Legacy Lite image is bookworm, 64-bit; the current one trixie), checked Dec 7,
-  2026; Raspberry Pi documentation (Imager, raspi-config boot order), the Raspberry Pi SSD Kit's product page, and
-  rpi-clone (github.com/geerlingguy/rpi-clone; Jeff Geerling, "NVMe SSD boot with the Raspberry Pi 5").
+- Debian, "Getting Debian" and the installation guide for amd64 (netinst image, guided partitioning, task
+  selection); Docker Hub, `librespace/satnogs-client` (images for linux/amd64), checked Dec 7, 2026. The firmware
+  keys and the name of the power setting differ by maker and are checked on the computer bought.
 - `station/DESIGN.md` (Dec 6, 2026) and `docs/SOURCES.md` in this repository.

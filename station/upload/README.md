@@ -4,8 +4,8 @@
 
 Written Dec 7, 2026. The program that takes the station's finished products and publishes them to this repository's
 `data` branch, following [`docs/RETENTION.md`](../../docs/RETENTION.md), [`docs/FORMAT.md`](../../docs/FORMAT.md) and
-[`docs/PRIVACY.md`](../../docs/PRIVACY.md). Python 3.11 or later and Pillow (both in Raspberry Pi OS bookworm), and
-git. Tested on Python 3.11 with Pillow 9.4 (the versions in bookworm) and on Python 3.13 with Pillow 13.
+[`docs/PRIVACY.md`](../../docs/PRIVACY.md). Python 3.11 or later and Pillow (both in Debian 13, the station's
+system), and git. Tested on Python 3.11 with Pillow 9.4 and on Python 3.13 (Debian 13's version) with Pillow 13.
 
 ## What one run does
 
