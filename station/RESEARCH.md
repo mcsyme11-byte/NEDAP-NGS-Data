@@ -1,0 +1,153 @@
+<p align="center"><img src="../brand/ngs-patch.svg" width="72" alt="The NEDAP Ground Station (NGS) patch"><br><sub>NEDAP Ground Station (NGS) · © 2026 Malcolm Syme · <a href="mailto:mcsyme11@gmail.com">mcsyme11@gmail.com</a></sub></p>
+
+# Station software: research for the project's own programs
+
+Researched Dec 7, 2026, before any of the project's own decoders were written. It adds to [`DESIGN.md`](DESIGN.md)
+(the chains and the proven decoders) and covers three questions: how to build the software well with an AI
+assistant, what each of our own programs must do and how each is tested, and which tools and licences apply. Facts
+that could change are dated; anything marked **to confirm** is checked again before it is relied on.
+
+## 1. How the software is built (working with an AI assistant)
+
+What the sources agree on, and the rule each one gives this project:
+
+| Finding | Source | Rule for NGS |
+|---|---|---|
+| An assistant stops when work *looks* done; it needs a check it can run that says pass or fail, and its report should show the command and its output | Claude Code documentation, "Best practices" (checked Dec 7, 2026) | Every program has one test command, written in its README; every report quotes the command and its result |
+| A reviewer that never saw the conversation is not swayed by the reasoning that produced the code; told to "find problems" it always finds some, so it is told to skip style | Same | High-stakes parts (error correction, orbit maths, anything that decides what is published) get a separate review against the spec, correctness only |
+| Long work spread over many sessions fails when an agent tries too much at once, declares the project done early, or marks a feature finished after unit tests alone | Anthropic, "Effective harnesses for long-running agents" | One layer of one decoder per step; progress kept in files (the handoffs and `station/README.md`); "done" means it passed against a real or simulated signal, not only unit tests |
+| Writing tests first suits agents, but a red test shows only that the agent saw a failure; agents have written tests that recompute their expected values with the code under test, so they can never fail | Simon Willison, "Red/green TDD"; Martin Fowler's site, "TDD inside the agent loop" | Expected values never come from our own code: they come from the specification, an independent program, or an output the developer approved |
+| Test-first, spec-first discipline is reported to give much better results from coding agents | Agile Manifesto 25th-anniversary workshop report (The Register, Feb 20, 2026) | Each decoder starts as a short written specification (inputs, outputs, the clauses of the standard it follows), approved before code |
+
+### The four test levels (every one of our decoders)
+
+1. **The specification.** Known answers taken from the standard or the book: a published Mode S message and its
+   CRC, the SGP4 verification cases, an AX.25 frame and its check sequence.
+2. **Our own transmitter.** A small simulator, written from the same standard, makes the signal from known data,
+   adds noise and a frequency error (fixed random seed, so every run is the same), and the decoder must give the data
+   back. It also measures how much noise each decoder tolerates.
+3. **Public recordings beside the proven decoder.** The same recording goes through the proven decoder (readsb,
+   Dire Wolf, SatDump, goestools) and ours; a comparison script reports what each found.
+4. **On the station, side by side.** Both decoders run on the same samples. Ours takes over only when the comparison
+   meets its agreed mark over an agreed time, and the developer approves the switch.
+
+Recordings are listed in `station/testdata/README.md` (source, licence, checksum, date) and downloaded by a script;
+they are never committed (`*.iq`, `*.raw` and `*.wav` are already in `.gitignore`). Test settings that need a position
+use a public reference point far from the station (the Royal Observatory, Greenwich), never the station's.
+
+## 2. Language, tools and licences
+
+| Choice | Why (checked Dec 7, 2026) |
+|---|---|
+| **Python 3.13**, as shipped with Debian 13 | Debian 13 "trixie" ships Python 3.13 (Debian release notes) |
+| **NumPy** from Debian (`python3-numpy` 2.2.4 in trixie) | Signal work is done on whole arrays, at C speed; nothing installed with pip on the station |
+| **C only for the few hot loops** (the Viterbi decoder shared by Meteor and GOES, possibly the Reed-Solomon decoder), compiled with gcc and called through `ctypes` (part of Python's standard library) | No build system or extra package; easy to test the same function in C and in plain Python against each other. Numba is not used: its trixie package is **to confirm**, and it would add a large dependency |
+| **`unittest`** (standard library) | The upload already uses it, and GitHub's checks already run it |
+| Samples from the radio through **`rtl_sdr`'s output** (a pipe or a file), not by linking the radio library into our code | Keeps our MIT-licensed code separate from the GPL radio driver; the same pipe can feed the proven decoder and ours at once |
+
+**Licences.** Our code is MIT (`LICENSE.md`). So we write from the standards, books and papers, and use the GPL
+programs only as separate programs to compare against, never copying their code: pyModeS (GPL-3.0), readsb
+(GPL-3.0), Dire Wolf (GPL-2.0), SatDump (GPL-3.0). Programs under permissive licences may be studied and are credited
+if an idea is taken from them: python-sgp4 (MIT, Debian `python3-sgp4` 2.22 in trixie), meteor_demod (MIT), goestools
+(BSD-2-Clause), the original dump1090 (BSD-3-Clause). The book "The 1090 Megahertz Riddle" (2nd edition) is
+CC BY-NC-SA 4.0: we learn from it and cite it, and copy nothing from it into the code.
+
+## 3. Each program: what it does and how it is tested
+
+### Pass prediction and scheduling (first; needs no radio)
+
+- **Orbits from CelesTrak in the OMM format** (CSV or JSON). CelesTrak's usage policy (checked Dec 7, 2026): data
+  changes once every 2 hours, so download once per change at most; CSV is about a third the size of JSON; requests for
+  the old TLE format now return 404; machines must stop at once on any answer other than 200 (and wait at least 15
+  minutes after a 500 or 503). Our fetcher keeps a cache and obeys this exactly. Satellites above catalogue number
+  99,999 cannot be written as TLEs, which is another reason for OMM.
+- **Our own SGP4**, written from "Revisiting Spacetrack Report #3" (Vallado et al., AIAA 2006-6753), then the
+  coordinate steps to direction (azimuth and elevation) from the station. Tested against the published verification
+  cases and against python-sgp4, which agrees with the reference code to within 0.1 mm.
+- **Passes and the schedule:** rise, highest point and set above each chain's minimum elevation; conflicts settled
+  by rule (for example, two Meteor passes at once); the result written as a schedule file the chains read.
+
+### ADS-B (first decoder; nothing is published until ISED answers)
+
+- 1090 MHz, pulse-position modulation at 1 Mbit/s, an 8 µs preamble, 56- or 112-bit messages with a 24-bit CRC
+  (polynomial 0xFFF409). Steps: find preambles, decide bits, check the CRC (and repair a single wrong bit), read DF17
+  messages, then the hourly statistics `DESIGN.md` allows (no callsigns, tracks or positions).
+- Tests: the book's example messages; our own transmitter; the original dump1090's sample file
+  (`testfiles/modes1.bin`, BSD-3-Clause, 2 MHz 8-bit samples) and our own recordings, compared with readsb, which can
+  read a file or a pipe (`--ifile`, Debian 13 package).
+
+### ISS packet radio (APRS)
+
+- Bell 202 tones (1200 and 2200 Hz) at 1200 bit/s, HDLC framing with bit stuffing, AX.25 with its 16-bit check
+  sequence. Only the daily count is published.
+- Tests: our own transmitter; WA8LMF's TNC Test CD, the usual benchmark (Dire Wolf decodes about 1,000 frames from
+  track 2), compared with Dire Wolf's `atest`. The CD is downloaded for tests, not committed (its terms are **to
+  confirm**).
+
+### ISS SSTV
+
+- PD120 and Robot36 from J.L. Barber's "Proposal for SSTV Mode Specifications" (Dayton, 2000), written for anyone to
+  use; the PD modes were published as "Public Domain" modes by their authors.
+- Tests: our own encoder and decoder round trip; recordings of past ARISS events (kept for tests only, never
+  published), compared with the proven decoder chosen in `DESIGN.md`.
+
+### Meteor LRPT
+
+- QPSK or offset QPSK at 72 or 80 thousand symbols a second (SatNOGS DB lists both for Meteor-M N2-4; the current
+  modes are **to confirm** before each test), convolutional code (Viterbi), CCSDS frames, Reed-Solomon (255,223),
+  then the image blocks (a JPEG variant). Standards: CCSDS 131.0-B (TM synchronization and channel coding), free from
+  CCSDS.
+- Tests: our own transmitter at every layer; our own pass recordings once the station runs, compared with SatDump
+  (and meteor_demod, MIT, as a second reference). Public baseband recordings are scarce; SatNOGS's audio files cannot
+  be decoded for these satellites.
+
+### GOES HRIT (last; the hardest)
+
+- 927 thousand symbols a second BPSK, rate-1/2 convolutional code (constraint length 7) with Reed-Solomon (255,223)
+  interleaved by 4, root-raised-cosine filter with alpha 0.3 (NOAA OSPO and the National Weather Service), CCSDS
+  frames, then LRIT/HRIT files (CGMS 03) and Rice-compressed images. It shares the Viterbi and Reed-Solomon code with
+  Meteor.
+- Tests: NOAA's sample `.lrit` files (for the file layer, published by NOAA); NOAA's software receiver comes with a
+  noiseless test file (**to confirm** that it can be downloaded); our own recordings compared with SatDump and
+  goestools.
+
+### Later: the meteor radar and the sky camera
+
+- **Radar:** a spectrogram of a narrow band around the distant carrier; an echo is a short rise above the noise.
+  Tested against hand-marked echoes, then counts compared with published radio meteor counts (RMOB) on shower nights.
+- **Sky camera:** designed when its parts are in hand (`DESIGN.md`, "The additions").
+
+## 4. Proposed plan (for the developer's approval)
+
+1. **Foundations:** the program layout (`station/common/` for reading samples and shared signal tools,
+   `station/fec/` for the shared C code, one folder per program, `station/testdata/`, a comparison script), the test
+   command in each README, and these rules in writing.
+2. **Pass prediction and scheduling**, with all four test levels that apply (it has no radio level).
+3. **Our own ADS-B decoder**, tested through levels 1 to 3 before any hardware arrives.
+4. Then, in the order already decided: APRS, SSTV, Meteor LRPT, GOES HRIT; the radar and the camera last.
+
+One step per session, each finished with its tests passing and its evidence in the report.
+
+## Sources (checked Dec 7, 2026)
+
+- Claude Code documentation, "Best practices for Claude Code", code.claude.com/docs/en/best-practices.
+- Anthropic Engineering, "Effective harnesses for long-running agents", anthropic.com/engineering.
+- Simon Willison, "Red/green TDD", simonwillison.net/guides/agentic-engineering-patterns.
+- "TDD inside the agent loop – theater or actual value?", martinfowler.com/articles/exploring-gen-ai.
+- The Register, "From Agile to AI: Anniversary workshop says test-driven development ideal for AI coding", Feb 20, 2026.
+- Debian 13 release notes and package pages (Python 3.13, `python3-numpy` 2.2.4, `python3-sgp4` 2.22, `readsb`).
+- CelesTrak, "Usage policy" and "A New Way to Obtain GP Data", celestrak.org.
+- python-sgp4 (Brandon Rhodes), PyPI and GitHub; Vallado et al., AIAA 2006-6753.
+- J. Sun, "The 1090 Megahertz Riddle", 2nd ed., TU Delft OPEN Publishing, doi:10.34641/mg.11 (CC BY-NC-SA 4.0);
+  pyModeS (PyPI, GPL-3.0); readsb (GitHub wiedehopf/readsb; Debian manual page); dump1090 (GitHub antirez/dump1090,
+  BSD-3-Clause).
+- Dire Wolf (GitHub wb2osz/direwolf, GPL-2.0); J. Langner, "A Better APRS Packet Demodulator, Part 1" and "WA8LMF TNC
+  Test CD Results".
+- J.L. Barber, "Proposal for SSTV Mode Specifications", Dayton SSTV forum, May 20, 2000; classicsstv.com, "The
+  development of the PD modes".
+- CCSDS 131.0-B (TM Synchronization and Channel Coding), public.ccsds.org; J.-M. Friedt, "Decoding Meteor-M2: QPSK,
+  Viterbi, Reed Solomon and JPEG", FOSDEM 2019; meteor_demod (GitHub dbdexter-dev, MIT); SatNOGS DB, satellites
+  57166 and 59051.
+- NOAA OSPO, "HRIT/EMWIN"; National Weather Service, "EMWIN reception"; NOAA, "Sample Imagery HRIT/EMWIN"; CGMS 03,
+  "LRIT/HRIT Global Specification"; goestools (GitHub pietern/goestools, BSD-2-Clause).
+- C. Powell, "Automated Spectrogram Analysis for Meteor Head Echoes", WGN 47:2 (2019).

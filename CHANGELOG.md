@@ -2,6 +2,12 @@
 
 # Change log
 
+## December 7, 2026 — NGS: research for the station's own programs
+
+- `station/RESEARCH.md`: how the software is built with an AI assistant, the four test levels for every own
+  decoder, the language, tools and licences, what each program does and how it is tested, and the proposed plan
+  (awaiting the developer's approval). Linked from `station/README.md`.
+
 ## December 7, 2026 — NGS: Meteor terms read at the source
 
 - `docs/SOURCES.md`: Roshydromet's open-data page and SRC Planeta's site read directly. The open-data terms (credit

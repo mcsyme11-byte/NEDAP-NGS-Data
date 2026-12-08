@@ -2,7 +2,8 @@
 
 # Station software
 
-Its research and design are in [`DESIGN.md`](DESIGN.md) (Dec 6, 2026). The software that runs on the station computer
+Its research and design are in [`DESIGN.md`](DESIGN.md) (Dec 6, 2026). The research for the project's own programs, how they are tested and the plan awaiting
+approval are in [`RESEARCH.md`](RESEARCH.md) (Dec 7, 2026). The software that runs on the station computer
 (a mini PC running Debian, decided Dec 7, 2026) lives here. **Written:** the upload, [`upload/`](upload/README.md) (Dec 7, 2026), with its tests.
 **Still to write:**
 
