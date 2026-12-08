@@ -7,7 +7,9 @@ file of corrected VCDUs (892 bytes each, as --frames writes them):
   rtl_sdr -f 1694100000 -s 2400000 - | python3 -m ngs_goes - --rate 2400000 --format cu8 --to ~/ngs/inbox
 
 A source of "-" reads the samples from the standard input for as long as they come (the broadcast never stops), each
-picture written as soon as all its segments are in.
+picture written as soon as all its segments are in. A summary line is printed every 10 minutes. If no frame is
+corrected for --silence-limit seconds (default 900 for "-", off for a file), the decoder stops with exit status 4, so
+the service starts the radio again (a stalled radio, or a pipe that went quiet, would otherwise wait for ever).
 
 The pictures named by --products (default: the eight published, full-disk-fc and full-disk-ch02, -ch07, -ch08,
 -ch09, -ch13, -ch14, -ch15; see products.py) go to <inbox>/goes/ as a PNG and its description (.json, written last), the form the upload reads
@@ -19,7 +21,9 @@ also writes every corrected VCDU, to compare with goestools or SatDump. --worker
 """
 import argparse
 import os
+import signal
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'common'))
@@ -31,6 +35,15 @@ from ngs_meteor import receive  # noqa: E402
 from . import bpsk, lrit, products  # noqa: E402
 
 VCDU = 892
+REPORT_S = 600.0
+
+
+class _Silence(Exception):
+    pass
+
+
+def _silence(signum, frame):
+    raise _Silence
 
 
 def main(argv=None):
@@ -49,6 +62,9 @@ def main(argv=None):
     ap.add_argument('--frames', metavar='FILE', help='also write every corrected VCDU (892 bytes each) to FILE')
     ap.add_argument('--unpublished', action='store_true',
                     help='allow products that are not published (only for a folder that is not the upload inbox)')
+    ap.add_argument('--silence-limit', type=int, metavar='SECONDS',
+                    help='stop with exit status 4 when no frame is corrected for this long (default 900 for -, '
+                         'else off; 0 turns it off)')
     a = ap.parse_args(argv)
     if (a.source is None) == (a.vcdus is None):
         raise SystemExit('give either a recording or --vcdus FILE')
@@ -64,10 +80,30 @@ def main(argv=None):
     mosaic = products.Mosaic()
     composer = products.Composer()
     frames = open(a.frames, 'wb') if a.frames else None
-    counts = {'cadus': 0, 'good': 0, 'files': 0, 'written': []}
+    counts = {'cadus': 0, 'good': 0, 'files': 0, 'written': 0, 'last': [], 'reported': time.monotonic(),
+              'armed': 0.0}
+    limit = a.silence_limit if a.silence_limit is not None else (900 if a.source == '-' else 0)
+    if limit < 0:
+        raise SystemExit('--silence-limit must be 0 or more')
+
+    def summary():
+        s = stream.assembler.stats
+        return (f"{counts['good']} of {counts['cadus']} frames used; {s['packets']} packets ({s['bad_crc']} bad CRC, "
+                f"{s['lost_packets']} lost); {counts['files']} files; {mosaic.stats['pictures']} pictures; "
+                f"{counts['written']} written" + (f" (last: {', '.join(counts['last'])})" if counts['last'] else ''))
+
+    def arm():
+        if limit:
+            signal.alarm(limit)
+            counts['armed'] = time.monotonic()
 
     def take_vcdu(v):
         counts['good'] += 1
+        if limit and time.monotonic() - counts['armed'] > 5:      # a frame came: the radio is alive
+            arm()
+        if time.monotonic() - counts['reported'] >= REPORT_S:
+            counts['reported'] = time.monotonic()
+            print(summary(), flush=True)
         if frames:
             frames.write(v)
         for f in stream.process(v):
@@ -75,7 +111,8 @@ def main(argv=None):
             for pic in mosaic.add(f):
                 for p in [pic] + composer.add(pic):
                     if p.name in wanted and a.to:
-                        counts['written'].append(products.save(p, a.to))
+                        counts['last'] = (counts['last'] + [os.path.basename(products.save(p, a.to))])[-3:]
+                        counts['written'] += 1
 
     def take(cadus):
         for c in cadus:
@@ -83,6 +120,10 @@ def main(argv=None):
             if c.ok:
                 take_vcdu(c.data)
 
+    if limit:
+        signal.signal(signal.SIGALRM, _silence)
+        arm()
+    status = 0
     try:
         if a.vcdus:
             with open(a.vcdus, 'rb') as f:
@@ -108,15 +149,17 @@ def main(argv=None):
             finally:
                 if a.workers:
                     demod.close()
+    except _Silence:
+        print(f'no frame corrected for {limit} s: stopping, so the radio is started again', file=sys.stderr, flush=True)
+        status = 4
     finally:
+        if limit:
+            signal.alarm(0)
         if frames:
             frames.close()
 
-    s = stream.assembler.stats
-    print(f"{counts['good']} of {counts['cadus']} frames used; {s['packets']} packets ({s['bad_crc']} bad CRC, "
-          f"{s['lost_packets']} lost); {counts['files']} files; {mosaic.stats['pictures']} pictures; "
-          f"written: {', '.join(os.path.basename(p) for p in counts['written']) or 'none'}")
-    return 0
+    print(summary(), flush=True)
+    return status
 
 
 if __name__ == '__main__':

@@ -224,11 +224,41 @@ class CommandLineTest(unittest.TestCase):
             self.assertEqual(len(os.listdir(os.path.join(only, 'goes'))), 2)          # only the products asked for
             with self.assertRaises(SystemExit):                                         # the upload would refuse it
                 M.main(['--vcdus', frames, '--to', inbox, '--products', 'full-disk-ch13,meso-1-ch13'])
+            saved, M.REPORT_S = M.REPORT_S, 0.0                                       # a summary line as it goes
+            try:
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    M.main(['--vcdus', frames, '--to', os.path.join(d, 'r')])
+            finally:
+                M.REPORT_S = saved
+            self.assertGreater(out.getvalue().count('frames used'), 2)
             other = os.path.join(d, 'other')
             with redirect_stdout(io.StringIO()):
                 M.main(['--vcdus', frames, '--to', other, '--products', 'meso-1-ch13', '--unpublished'])
             with self.assertRaises(SystemExit):
                 M.main(['--to', inbox])
+
+    def test_a_stalled_radio_stops_the_decoder(self):
+        """Samples that stop coming (the pipe stays open): exit status 4 after the silence limit, so the service
+        starts the radio again, instead of waiting for ever."""
+        import subprocess
+        import time
+        writer = subprocess.Popen([sys.executable, '-c', 'import sys, time, os; '
+                                   'sys.stdout.buffer.write(os.urandom(2400000)); sys.stdout.flush(); time.sleep(60)'],
+                                  stdout=subprocess.PIPE)
+        try:
+            t = time.time()
+            env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+            with tempfile.TemporaryDirectory() as d:
+                r = subprocess.run([sys.executable, '-m', 'ngs_goes', '-', '--rate', '2400000', '--format', 'cu8',
+                                    '--to', d, '--silence-limit', '3'], stdin=writer.stdout, capture_output=True,
+                                   cwd=os.path.join(HERE, '..'), env=env, timeout=120)
+            self.assertEqual(r.returncode, 4, r.stderr.decode())
+            self.assertIn('no frame corrected for 3 s', r.stderr.decode())
+            self.assertLess(time.time() - t, 60)
+        finally:
+            writer.kill()
+            writer.wait()
 
     def test_samples_from_standard_input(self):
         """The whole chain from radio samples piped in (as from rtl_sdr), to the picture in the inbox."""

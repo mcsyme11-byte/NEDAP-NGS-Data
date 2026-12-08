@@ -25,6 +25,9 @@
   events kept; no recording made only of margins; no pass recorded twice when its predicted times move; a time limit
   on decodes; the service stops within a second or two. Failed passes are reported to the upload's inbox for the
   station's status. 18 parts broken on purpose again, each caught (after four new test cases).
+- `station/goes/`: for months of running: a summary line every 10 minutes for the service's log; a watchdog that stops
+  the decoder (exit 4, so the service restarts the radio) when no frame is corrected for 15 minutes, as when the radio
+  stalls with its pipe still open; no list of every picture kept in memory. Tested with a pipe that stalls.
 - Service files for the bench build: `station/passes/systemd/ngs-schedule.service` (the runner) and
   `station/goes/systemd/ngs-goes.service` (our GOES decoder on its radio, writing to a comparison folder, not the
   inbox, until the developer approves the switch from SatDump).

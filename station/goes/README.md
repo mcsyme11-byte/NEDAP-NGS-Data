@@ -19,7 +19,10 @@ rtl_sdr -f 1694100000 -s 2400000 - | python3 -m ngs_goes - --rate 2400000 --form
 ```
 
 A source of `-` reads the radio's samples from a pipe for as long as they come, each picture written as soon as its
-last segment is in. `systemd/ngs-goes.service` runs it around the clock from the GOES radio; its radio serial and gain
+last segment is in, with a summary line every 10 minutes for the service's log. If no frame is corrected for
+`--silence-limit` seconds (default 900 when reading a pipe), it stops with exit status 4, so the service starts the
+radio again: a stalled radio, or a pipe that went quiet, would otherwise wait for ever (tested with a pipe that
+stalls). `systemd/ngs-goes.service` runs it around the clock from the GOES radio; its radio serial and gain
 are set at the bench build. While SatDump is the decoder that publishes (the side-by-side run), the service writes our
 pictures to a comparison folder, not the inbox, or both would publish; it moves to the inbox only when the developer
 approves the switch.
