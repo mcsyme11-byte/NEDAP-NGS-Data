@@ -52,10 +52,11 @@ long vit_step(void *p, const double *sym, long n, long keep, uint8_t *out) {
             int p0 = (t << 1) & 63;
             double c0 = v->metric[p0] + (v->sign[t][0][0] * s0 + v->sign[t][0][1] * s1);
             double c1 = v->metric[p0 | 1] + (v->sign[t][1][0] * s0 + v->sign[t][1][1] * s1);
-            double m = c0;
-            if (c1 > c0) { m = c1; ways |= (uint64_t)1 << t; }
+            uint64_t w = c1 > c0;                       /* branch-free: the same choice, ties to the first way */
+            double m = w ? c1 : c0;
+            ways |= w << t;
             next[t] = m;
-            if (m > top) top = m;
+            top = m > top ? m : top;
         }
         for (int t = 0; t < 64; t++) v->metric[t] = next[t] - top;
         v->hist[v->n++] = ways;

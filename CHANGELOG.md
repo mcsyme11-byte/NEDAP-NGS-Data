@@ -18,6 +18,8 @@
   the whole chain now about 0.8 s per second of signal on one core, before the station's extra cores are used.
   The command line reads the radio's samples from a pipe (`-`), for the continuous broadcast; tested end to end from
   radio samples to the picture in the inbox (29 tests).
+- `station/ccsds/`: the C Viterbi's inner loop branch-free, 2.7 times faster with the same bits (the comparison with
+  the Python decoder now also covers exact ties, from hard and erased symbols; breaking the tie rule is caught).
 - `station/meteor/`: the packet layer takes the insert zone as a setting (2 bytes for Meteor, none for GOES); Meteor
   unchanged.
 

@@ -88,8 +88,8 @@ power instead of the square also works (BPSK leaves a tone there too, only weake
 ## Next: real time
 
 GOES never stops, so the station must decode at least as fast as it receives. Measured here on Dec 8, 2026 (2.4 MS/s,
-500 frames, one core): the demodulator needs about 0.6 s for each second of signal and the frame path about 0.2 s
-(most of it the C Viterbi), so the whole chain just keeps up on one core. The demodulator does its per-sample work in
+500 frames, one core): the demodulator needs about 0.6 s for each second of signal and the frame path about 0.14 s
+(after the Viterbi was made 2.7 times faster), so the whole chain keeps up on one core, about 0.8 s a second. The demodulator does its per-sample work in
 single precision since Dec 8, 2026 (about 16 % faster; the same decisions on 1.85 million symbols as before), keeping
 the phases and the symbol clock in double precision. `ParallelDemodulator` (written
 Dec 8, 2026; every frame, joins exact) moves the demodulator into worker processes; this workspace has only two

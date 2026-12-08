@@ -169,9 +169,14 @@ class TestCoding(unittest.TestCase):
         if not cviterbi.available():
             self.skipTest('no C compiler here')
         rng = np.random.default_rng(14)
-        for ebn0_db in (1.0, 3.0, 6.0):
+        for ebn0_db in (1.0, 3.0, 6.0, None):
             bits = rng.integers(0, 2, 30000).astype(np.uint8)
-            soft = (1.0 - 2.0 * C.encode(bits)) + rng.normal(0, sqrt(1 / 10 ** (ebn0_db / 10)), 60000)
+            if ebn0_db is None:            # hard decisions, some wrong, some erased: exact ties, so the tie rule counts
+                soft = 1.0 - 2.0 * C.encode(bits)
+                soft[rng.random(60000) < 0.04] *= -1
+                soft[rng.random(60000) < 0.1] = 0.0
+            else:
+                soft = (1.0 - 2.0 * C.encode(bits)) + rng.normal(0, sqrt(1 / 10 ** (ebn0_db / 10)), 60000)
             soft[[100, 5001, 30000]] = [np.nan, np.inf, -1e300]
             outs = []
             for v in (C.PyViterbi(), C.Viterbi()):
