@@ -2,15 +2,45 @@
 
 # Station software
 
-Its research and design are in [`DESIGN.md`](DESIGN.md) (Dec 6, 2026). The research for the project's own programs, how they are tested and the plan awaiting
-approval are in [`RESEARCH.md`](RESEARCH.md) (Dec 7, 2026). The software that runs on the station computer
-(a mini PC running Debian, decided Dec 7, 2026) lives here. **Written:** the upload, [`upload/`](upload/README.md) (Dec 7, 2026), with its tests.
-**Still to write:**
+The software that runs on the station computer (a mini PC running Debian 13, decided Dec 7, 2026). Its research and
+design are in [`DESIGN.md`](DESIGN.md) (Dec 6, 2026); the research for the project's own programs, how they are
+tested and the plan (approved by the developer on Dec 7, 2026, open to change as the station takes shape) are in
+[`RESEARCH.md`](RESEARCH.md).
 
-- the receiving set-up for each of the four radios (GOES full time; Meteor; the ISS; SatNOGS), with SatDump and the SatNOGS
-  client;
-- the station's status for `index.json`.
+**Test everything:** `python3 station/run_tests.py` from the repository (or name one program: `... passes`).
 
-The upload's settings are described in [`config.example.toml`](config.example.toml). Settings that differ per
-station, including anything that holds the station's position (which the receiving software needs), stay in
+## Written
+
+| Folder | What it is | Written |
+|---|---|---|
+| [`upload/`](upload/README.md) | Publishes the station's products to the `data` branch | Dec 7, 2026 |
+| [`common/`](common/README.md) | Shared tools: reading radio samples, basic signal processing | Dec 7, 2026 |
+| [`passes/`](passes/README.md) | Pass prediction: orbital elements from CelesTrak, the project's own SGP4, passes over the station | Dec 7, 2026 |
+| [`testdata/`](testdata/README.md) | The catalogue of test recordings (the recordings themselves are never committed) | Dec 7, 2026 |
+
+## Still to write, in order
+
+1. The scheduler (in `passes/`), once the chains' settings are decided at the bench build.
+2. The project's own ADS-B decoder, tested on our own simulated signal and public recordings before any hardware.
+3. The receiving set-up for each radio (GOES full time; Meteor; the ISS; SatNOGS) with the proven decoders, at the
+   bench build; the station's status for `index.json`.
+4. The project's own decoders in the order decided: APRS, SSTV, Meteor LRPT, GOES HRIT; then the meteor radar and
+   the sky camera.
+
+## How the station's own programs are written (Dec 7, 2026; `RESEARCH.md`)
+
+- Python with NumPy; C only for the few loops too slow in Python, called through `ctypes`. Nothing is installed
+  with pip on the station: only Debian packages.
+- One folder per program, each with its own `tests/` and a README that names its test command.
+- Expected values in tests come from the standard, a separate program, or an output the developer approved, never
+  from the code under test. Each decoder passes four levels: the standard's known answers, our own simulated signal,
+  public recordings beside the proven decoder, and side by side on the station before it takes over.
+- Our code is MIT: GPL programs (readsb, Dire Wolf, SatDump, pyModeS) are only run beside ours to compare, never
+  copied.
+- Test positions are a public reference point (the Royal Observatory, Greenwich), never the station's.
+
+## Settings
+
+The settings are described in [`config.example.toml`](config.example.toml). Settings that differ per station,
+including the station's position (which pass prediction and the receiving software need), stay in
 `station/config.local.*` on the station only. That pattern is in `.gitignore` and is never committed.

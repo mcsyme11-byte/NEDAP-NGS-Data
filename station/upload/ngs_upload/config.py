@@ -53,6 +53,7 @@ def load(path):
         raw = tomllib.load(f)
     known = {k: v for k, v in raw.items() if k in Config.__dataclass_fields__ and k != 'extra'}
     extra = {k: v for k, v in raw.items() if k not in Config.__dataclass_fields__}
+    extra.pop('station', None)       # the station's position: the upload never needs it, so never holds it
     for need in ('inbox', 'state'):
         if need not in known:
             raise SystemExit(f'{path}: "{need}" is required')

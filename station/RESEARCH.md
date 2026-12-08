@@ -117,7 +117,7 @@ CC BY-NC-SA 4.0: we learn from it and cite it, and copy nothing from it into the
   Tested against hand-marked echoes, then counts compared with published radio meteor counts (RMOB) on shower nights.
 - **Sky camera:** designed when its parts are in hand (`DESIGN.md`, "The additions").
 
-## 4. Proposed plan (for the developer's approval)
+## 4. The plan (approved by the developer on Dec 7, 2026; open to change)
 
 1. **Foundations:** the program layout (`station/common/` for reading samples and shared signal tools,
    `station/fec/` for the shared C code, one folder per program, `station/testdata/`, a comparison script), the test

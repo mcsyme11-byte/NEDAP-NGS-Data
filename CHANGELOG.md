@@ -2,6 +2,20 @@
 
 # Change log
 
+## December 7, 2026 — NGS: shared tools and pass prediction
+
+- `station/common/`: the shared tools for the station's own decoders (reading radio samples from a file or pipe;
+  frequency shift, low-pass filter and decimation, the same in chunks as whole). 11 tests.
+- `station/passes/`: pass prediction written for NGS: OMM and TLE elements, the project's own SGP4 (near-Earth, from
+  Vallado et al. 2006), directions from the station, passes, and CelesTrak downloads following its usage policy.
+  22 tests: all 158 near-Earth verification results matched to 0.005 mm; directions and pass times matched against
+  Skyfield. Reviewed separately for correctness; the five download and edge-case faults it found are fixed, each with
+  a test.
+- `station/run_tests.py` runs every station program's tests; `station/testdata/README.md` catalogues test recordings
+  (none committed). `station/README.md` lists the programs and how they are written; `station/RESEARCH.md`: the plan
+  approved on Dec 7, 2026. `station/config.example.toml`: the `[passes]` settings (the position stays in the local
+  file only). The upload no longer keeps the local file's `[station]` table in its settings.
+
 ## December 7, 2026 — NGS: research for the station's own programs
 
 - `station/RESEARCH.md`: how the software is built with an AI assistant, the four test levels for every own

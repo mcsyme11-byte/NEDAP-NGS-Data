@@ -1,0 +1,127 @@
+# NEDAP Ground Station (NGS) · station/common/tests/test_common.py · © 2026 Malcolm Syme · mcsyme11@gmail.com
+"""Tests of the shared sample reader and signal tools.
+
+Run from station/common:  python3 -m unittest discover -s tests -v
+
+Expected values come from the definitions (a known tone, a known byte pattern) or from numpy itself used as an
+independent reference, never from the code under test.
+"""
+import io
+import math
+import os
+import sys
+import unittest
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+from ngs_common import dsp, iq  # noqa: E402
+
+
+class SlowPipe(io.RawIOBase):
+    """A stream that returns at most `step` bytes per read, as a pipe can."""
+
+    def __init__(self, data, step):
+        self.data, self.pos, self.step = data, 0, step
+
+    def readable(self):
+        return True
+
+    def read(self, n=-1):
+        n = self.step if n < 0 else min(n, self.step)
+        out = self.data[self.pos:self.pos + n]
+        self.pos += len(out)
+        return out
+
+
+class TestIQ(unittest.TestCase):
+    def test_cu8_scaling(self):
+        # rtl_sdr writes 255 for the top, 0 for the bottom, 127.5 is zero (between 127 and 128)
+        x = iq.from_bytes(bytes([255, 0, 0, 255]), 'cu8')
+        np.testing.assert_allclose(x, [1 - 1j, -1 + 1j], atol=1e-6)
+
+    def test_cs16_and_cf32(self):
+        data = np.array([16384, -32768], dtype='<i2').tobytes()
+        np.testing.assert_allclose(iq.from_bytes(data, 'cs16'), [0.5 - 1j])
+        data = np.array([0.25, -0.75], dtype='<f4').tobytes()
+        np.testing.assert_allclose(iq.from_bytes(data, 'cf32'), [0.25 - 0.75j])
+
+    def test_round_trip(self):
+        rng = np.random.default_rng(1)
+        x = (rng.uniform(-0.9, 0.9, 1000) + 1j * rng.uniform(-0.9, 0.9, 1000)).astype(np.complex64)
+        for fmt, tol in (('cu8', 1 / 127.5), ('cs16', 1 / 32768), ('cf32', 1e-7)):
+            np.testing.assert_allclose(iq.from_bytes(iq.to_bytes(x, fmt), fmt), x, atol=tol, err_msg=fmt)
+
+    def test_partial_reads_never_split_a_sample(self):
+        rng = np.random.default_rng(2)
+        data = rng.integers(0, 256, 4 * 3001, dtype=np.uint8).tobytes()      # 3001 cs16 samples
+        whole = iq.from_bytes(data, 'cs16')
+        for step in (1, 3, 7, 4096):
+            got = np.concatenate(list(iq.read_chunks(SlowPipe(data, step), 'cs16', chunk_samples=500)))
+            np.testing.assert_array_equal(got, whole, err_msg=f'step {step}')
+
+    def test_bad_input(self):
+        with self.assertRaises(ValueError):
+            iq.from_bytes(b'\x00\x01\x02', 'cu8')
+        with self.assertRaises(ValueError):
+            iq.bytes_per_sample('u4')
+
+
+class TestDSP(unittest.TestCase):
+    fs = 48000.0
+
+    def test_mixer_moves_a_tone_to_zero(self):
+        n = np.arange(4800)
+        tone = np.exp(2j * np.pi * 1000.0 * n / self.fs)
+        out = dsp.Mixer(-1000.0, self.fs).process(tone)
+        np.testing.assert_allclose(out, np.ones(n.size), atol=1e-5)
+
+    def test_mixer_is_the_same_in_chunks(self):
+        rng = np.random.default_rng(3)
+        x = (rng.normal(size=5000) + 1j * rng.normal(size=5000)).astype(np.complex64)
+        whole = dsp.Mixer(1234.5, self.fs).process(x)
+        m = dsp.Mixer(1234.5, self.fs)
+        parts = np.concatenate([m.process(x[a:a + 777]) for a in range(0, x.size, 777)])
+        np.testing.assert_allclose(parts, whole, atol=1e-5)
+
+    def test_lowpass_response(self):
+        h = dsp.lowpass_taps(3000.0, self.fs, 101)
+        self.assertAlmostEqual(float(h.sum()), 1.0, places=5)                          # gain 1 at zero frequency
+        np.testing.assert_allclose(h, h[::-1], atol=1e-7)                              # symmetric: linear phase
+
+        def gain_db(f):
+            w = np.exp(-2j * np.pi * f / self.fs * np.arange(h.size))
+            return 20 * math.log10(abs(np.sum(h * w)))
+        self.assertAlmostEqual(gain_db(3000.0), -6.02, delta=0.3)                    # half amplitude at the cutoff
+        self.assertGreater(gain_db(1000.0), -0.1)                                     # flat well inside
+        self.assertLess(gain_db(6000.0), -40.0)                                       # Hamming window: over 40 dB down
+
+    def test_decimator_matches_numpy_and_chunking(self):
+        rng = np.random.default_rng(4)
+        x = (rng.normal(size=10007) + 1j * rng.normal(size=10007)).astype(np.complex64)
+        h = dsp.lowpass_taps(4000.0, self.fs, 63)
+        for factor in (1, 3, 5):
+            ref = np.convolve(x, h)[:x.size][::factor]                               # numpy as the reference
+            whole = dsp.FirDecimator(h, factor).process(x)
+            np.testing.assert_allclose(whole, ref, atol=1e-5, err_msg=f'whole, factor {factor}')
+            d = dsp.FirDecimator(h, factor)
+            parts = np.concatenate([d.process(x[a:a + 999]) for a in range(0, x.size, 999)])
+            np.testing.assert_allclose(parts, ref, atol=1e-5, err_msg=f'chunks, factor {factor}')
+
+    def test_decimator_empty_chunk(self):
+        h = dsp.lowpass_taps(4000.0, self.fs, 63)
+        d = dsp.FirDecimator(h, 2)
+        self.assertEqual(d.process(np.zeros(0)).size, 0)
+        x = np.ones(100, dtype=np.complex64)
+        np.testing.assert_allclose(d.process(x), np.convolve(x, h)[:100][::2], atol=1e-5)   # state untouched
+
+    def test_power_db(self):
+        self.assertAlmostEqual(dsp.power_db(np.ones(10)), 0.0)
+        self.assertAlmostEqual(dsp.power_db(0.1 * np.ones(10)), -20.0)
+        self.assertEqual(dsp.power_db(np.zeros(4)), -math.inf)
+
+
+if __name__ == '__main__':
+    unittest.main()
