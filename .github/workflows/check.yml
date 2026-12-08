@@ -1,7 +1,6 @@
 # NEDAP Ground Station (NGS) · .github/workflows/check.yml · © 2026 Malcolm Syme · mcsyme11@gmail.com
-# Runs the data check on every push: on main, the checker's self-test and the upload's tests; on data, the
-# published data itself
-# (docs/RETENTION.md). The checker is always taken from main, so a push to data cannot change its own check.
+# Runs the data check on every push: on main, the checker's self-test and the tests of every station program
+# (Python 3.13, as on the station); on data, the published data itself (docs/RETENTION.md). The checker is always taken from main, so a push to data cannot change its own check.
 name: Check
 on:
   push:
@@ -20,16 +19,25 @@ jobs:
           path: main
       - name: Self-test of the checker
         run: python3 main/dev/check_data.py --self-test
-      - name: Python 3.11, as on the station (main only)
+      - name: Python 3.13, as on the station (Debian 13) (main only)
         if: github.ref != 'refs/heads/data'
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - name: Tests of the station upload (main only)
+          python-version: '3.13'
+      - name: Libraries for the tests (main only)
         if: github.ref != 'refs/heads/data'
-        run: |
-          python -m pip install --quiet "pillow==9.4.0"
-          cd main/station/upload && python -m unittest discover -s tests
+        # NumPy and Pillow are used by the station programs. python-sgp4, Skyfield and pyModeS are reference programs
+        # some tests compare against (skipped when absent); pyModeS (GPL) is only run here, never copied into the code.
+        run: python -m pip install --quiet numpy pillow sgp4 skyfield pyModeS
+      - name: Public test recordings (main only)
+        if: github.ref != 'refs/heads/data'
+        # Downloads and checksums station/testdata/README.md's recordings; if the download fails, the tests that need
+        # them are skipped instead of failing the check.
+        continue-on-error: true
+        run: python main/station/testdata/fetch.py
+      - name: Tests of every station program (main only)
+        if: github.ref != 'refs/heads/data'
+        run: python main/station/run_tests.py
       - name: Get the published data (data)
         if: github.ref == 'refs/heads/data'
         uses: actions/checkout@v4

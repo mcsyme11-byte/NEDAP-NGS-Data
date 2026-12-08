@@ -28,7 +28,7 @@ Meteor frequencies change at short notice, so they are checked again before each
 |---|---|---|---|
 | SatNOGS | All data public and freely distributed under Creative Commons Attribution-ShareAlike 4.0 | "SatNOGS / Libre Space Foundation, CC BY-SA 4.0" | Dec 4, 2026 (db.satnogs.org/about) |
 | NOAA (GOES) | NOAA's data and images are in the public domain unless marked otherwise; attribution to NOAA is requested, and the data may not be presented as official government material or used to imply an endorsement | "NOAA" | Dec 7, 2026 (NOAA OSPO, "Use of Data and Products"; NESDIS, satellite maps FAQ: cite as "NOAA") |
-| Roshydromet / Roscosmos (Meteor) | To confirm: no statement by the operators on publishing LRPT pictures received directly was found (research of Dec 7, 2026, below). LRPT is a real-time broadcast of selected images for direct reception (WMO OSCAR), so it falls under the broadcasting exemption. Roshydromet's open-data terms allow free reuse, commercial use included, on condition that the source is credited, but they cover only its register of administrative data sets, not satellite data; SRC Planeta's site states no terms | "Roshydromet / Roscosmos" (to confirm). Roshydromet is the responsible agency and Roscosmos builds the space segment (WMO OSCAR, Meteor-3M programme), so both are credited | Dec 7, 2026 (Roshydromet's and SRC Planeta's sites read; no terms for LRPT found) |
+| Roshydromet / Roscosmos (Meteor) | Decided Dec 7, 2026 by the developer's delegation: Meteor pictures are published, credited "Roshydromet / Roscosmos". LRPT is a real-time broadcast of selected images for direct reception (WMO OSCAR); no operator terms for pictures received directly exist on Roshydromet's or SRC Planeta's sites; Roshydromet's open-data terms ask for the source to be credited (research of Dec 7, 2026, below). Revised if the operators publish terms | "Roshydromet / Roscosmos" | Dec 7, 2026 |
 | ARISS (ISS SSTV) | ARISS invites everyone who receives its SSTV images to share them (its public SSTV gallery); some events ask receivers to hold images back for a time (Fram2, 2025: no posting until 72 hours after the mission), so each event's announcement is read before publishing | "ARISS" | Dec 7, 2026 (AMSAT-UK and ARRL notices of ARISS events) |
 
 ### Meteor terms: research of Dec 7, 2026
@@ -54,10 +54,11 @@ Meteor frequencies change at short notice, so they are checked again before each
   a licence for an individual station's pictures.
 - **Not found:** a licence, terms of use or credit line from Roshydromet, SRC Planeta or Roscosmos for LRPT pictures
   received by independent stations (Roshydromet's and SRC Planeta's sites read directly on Dec 7, 2026).
-- **Until confirmed:** the terms and the credit line stay "to confirm", and neither is written on the site. The
-  working credit, "Roshydromet / Roscosmos", names both operators and is no stronger than the open-data condition
-  of crediting the source. It is confirmed by one of: a written answer from SRC Planeta, or a decision by the
-  developer to publish with this credit on the basis of the findings above.
+- **Decision (Dec 7, 2026).** The developer left the choice to Data & Publishing, which decided to publish Meteor
+  pictures with the credit "Roshydromet / Roscosmos": it names the responsible agency and the builder of the space
+  segment, meets the one condition Roshydromet states for its open data (credit the source), and fits a signal
+  broadcast for direct reception. The pictures are published as received (`docs/PRIVACY.md`). If Roshydromet, SRC
+  Planeta or Roscosmos publish terms for LRPT pictures, the credit and this decision are revised to match.
 
 Each source is also added to the NEDAP site's `CREDITS.md`, Credits page and Privacy page (if a visitor's browser
 contacts it) in the same change as its first appearance on the site.

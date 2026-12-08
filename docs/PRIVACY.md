@@ -24,8 +24,9 @@ out. In practice:
 - **Pictures as received.** Meteor pictures are published as the whole received swath, never cropped or zoomed to the
   area around the station, and with no marker for it.
 - **SatNOGS.** SatNOGS shows each station's position on its public network page. NGS enters a position rounded to one
-  decimal (about 11 km), or coarser if observations still work. Whether the NEDAP site names or links the station's
-  SatNOGS page is the developer's decision, recorded here once made; until then nothing in this repository names it.
+  decimal (about 11 km), or coarser if observations still work. Decided Dec 7, 2026 by the developer: the NGS page
+  links the station's SatNOGS page. The link is added only once the position entered in SatNOGS has been checked as
+  rounded, and the station's name there contains no place name.
 - **Photos of the station** show the hardware only: no house, street, skyline, mountain or landmark.
 - **No local details** in commit messages, documents or file names (no place names, street names or local weather
   references).

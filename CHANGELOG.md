@@ -2,6 +2,16 @@
 
 # Change log
 
+## December 7, 2026 — NGS: station tests on Python 3.13; Meteor credit and SatNOGS link decided
+
+- `.github/workflows/check.yml`: on `main`, Python 3.13 (Debian 13, as on the station) in place of 3.11; installs
+  NumPy, Pillow and the reference programs python-sgp4, Skyfield and pyModeS, fetches the public test recordings
+  (allowed to fail; their tests are then skipped) and runs `station/run_tests.py`, the tests of every station program
+  (handoff from Station Software, Dec 7, 2026).
+- `docs/SOURCES.md`: Meteor pictures are published with the credit "Roshydromet / Roscosmos" (decided Dec 7, 2026).
+- `docs/PRIVACY.md`: the NGS page links the station's SatNOGS page once its position there is checked as rounded
+  (decided Dec 7, 2026).
+
 ## December 7, 2026 — NGS: the project's own ADS-B decoder
 
 - `station/adsb/`: the first of the project's own decoders: the Mode S message layer (checksum, repair, callsign,
