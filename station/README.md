@@ -18,6 +18,7 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 | [`passes/`](passes/README.md) | Pass prediction: orbital elements from CelesTrak, the project's own SGP4, passes over the station | Dec 7, 2026 |
 | [`adsb/`](adsb/README.md) | The project's own ADS-B decoder, tested on our own simulated signal and a public recording (nothing published) | Dec 7, 2026 |
 | [`aprs/`](aprs/README.md) | The project's own APRS decoder for the ISS packet radio (only daily counts are published) | Dec 7, 2026 |
+| [`ccsds/`](ccsds/README.md) | CCSDS channel coding shared by the Meteor and GOES decoders: Viterbi, sync, derandomizing, Reed-Solomon | Dec 7, 2026 |
 | [`sstv/`](sstv/README.md) | The project's own SSTV decoder for the ISS's ARISS pictures (PD 120 and Robot 36) | Dec 7, 2026 |
 | [`testdata/`](testdata/README.md) | The catalogue of test recordings and their downloader (the recordings are never committed) | Dec 7, 2026 |
 

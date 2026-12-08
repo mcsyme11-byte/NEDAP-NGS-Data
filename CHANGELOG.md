@@ -2,6 +2,17 @@
 
 # Change log
 
+## December 7, 2026 — NGS: CCSDS channel coding for the Meteor and GOES decoders
+
+- `station/ccsds/`: the first part of the project's own Meteor LRPT decoder, shared later with GOES HRIT, written
+  from CCSDS 131.0-B: the rate 1/2 convolutional code and a soft-decision Viterbi decoder, the pseudo-randomizer, the
+  sync marker, Reed-Solomon (255,223) with the dual-basis conversion and interleaving, and the frame layer (lock,
+  polarity, re-alignment after slips and gaps). Checked against the standard's worked examples and published values;
+  18 tests; each part broken on purpose. Reviewed separately: decoded silence and a polarity flip were read as good
+  frames, slips and gaps lost good frames, and a bad soft value spoiled the decoder; all fixed with tests.
+- `station/RESEARCH.md`: what was found on Meteor's two transmission modes, its channels and its image blocks (to
+  confirm against a real recording).
+
 ## December 7, 2026 — NGS: the project's own SSTV decoder
 
 - `station/sstv/`: the third of the project's own decoders, for the ISS's ARISS pictures: PD 120 and Robot 36 from

@@ -100,6 +100,17 @@ CC BY-NC-SA 4.0: we learn from it and cite it, and copy nothing from it into the
 - Tests: our own transmitter at every layer; our own pass recordings once the station runs, compared with SatDump
   (and meteor_demod, MIT, as a second reference). Public baseband recordings are scarce; SatNOGS's audio files cannot
   be decoded for these satellites.
+- Found Dec 7, 2026 (all **to confirm** against a real recording, since the operator's format document could not be
+  found online): two transmission modes are in use, 72k QPSK without interleaving, and 80k offset QPSK with an
+  extra (convolutional) interleaver before Viterbi decoding; N2-2 also used differential coding (artlav's
+  meteor_decoder README; an MIT FPGA class project report on LRPT, 2023, for N2-3 at 80k; SatNOGS DB lists 72k and 80k for N2-4,
+  which has switched between them, usradioguy.com). The pictures are the MSU-MR channels by APID: 64 (0.5-0.7 um),
+  65 (0.7-1.1 um), 66 or 68 (10.5-11.5 um); the APIDs in use have changed over time. The image blocks are 8 x 8
+  JPEG-style (DCT, quantization with a quality factor in each packet, Huffman), described in J.-M. Friedt's FOSDEM
+  2019 paper.
+- Written Dec 7, 2026: `station/ccsds/`, the CCSDS layer shared with GOES (Viterbi, sync, derandomizing,
+  Reed-Solomon). Still to write: the demodulator (QPSK and offset QPSK, carrier and symbol-timing recovery), the 80k
+  interleaver, the phase ambiguity (QPSK can lock in four ways), and the packet and image layers.
 
 ### GOES HRIT (last; the hardest)
 
