@@ -25,7 +25,9 @@ A radio may also have an idle command ([schedule.idle] in the settings), for con
 radio 3's ISS packet listening, outside the SSTV recordings that need the same radio. It runs whenever its radio has
 no recording under way and none starting within IDLE_LEAD_S; it is stopped (its whole process group) that long before
 a recording on its radio, and started again once the radio is free; if it ends by itself it is started again after
-IDLE_RETRY_S. Its output goes to <recordings>/idle/<radio>.log. Recordings on other radios do not touch it.
+IDLE_RETRY_S. Its output goes to <recordings>/idle/<radio>.log. Recordings on other radios do not touch it. If it will
+not die when stopped, its radio counts as held: no recording starts on it (each is reported as a failed pass) and no
+second idle command, until it is gone.
 
 A recording is taken from a new schedule only if no recording of the same chain and satellite already made or under
 way overlaps it in time (so a pass is never recorded twice, however its predicted times move between plans), and its
@@ -137,6 +139,7 @@ class Runner:
         self.stopping = False          # stop_all under way: no decode is started
         self.idle = dict(idle or {})   # radio -> idle command template
         self.idle_jobs = {}            # radio -> job
+        self.idle_stuck = {}           # radio -> an idle job that would not die (the radio is held)
         self.idle_next = {}            # radio -> earliest time to start it again
 
     # ---- taking a schedule ----------------------------------------------------------------------------------
@@ -270,8 +273,12 @@ class Runner:
     def tick(self, now):
         """Starts and stops what is due at `now`; notes finished decodes. Returns the time of the next thing due.
         Never raises because of one recording: such an error is logged and the rest goes on."""
+        t0 = time.monotonic()
         for entry in [e for e in self.active if e[0].end <= now or e[1].poll() is not None]:
             self._guard(lambda e=entry: self._stop(e, now), entry[0])
+        blocked = time.monotonic() - t0
+        if blocked > 1.0:                                  # slow stops: the clock has moved on meanwhile
+            now = now + timedelta(seconds=blocked)
         for radio in self.idle:                            # free a radio before a recording on it starts
             if radio in self.idle_jobs and self._radio_needed(radio, now):
                 self._guard_idle(radio, now)
@@ -282,7 +289,10 @@ class Runner:
                 continue
             c = self.chains.get(r.chain)
             left = (r.end - now).total_seconds()
-            if c is not None and left >= c.min_record_s and not any(a[0].radio == r.radio for a in self.active):
+            if self._held(r.radio):
+                self.done.append(r)
+                self._failed(r, 'its radio is held by an idle command that would not stop')
+            elif c is not None and left >= c.min_record_s and not any(a[0].radio == r.radio for a in self.active):
                 self._guard(lambda r=r: self._start(r, now), r)
             else:
                 self.done.append(r)
@@ -308,6 +318,13 @@ class Runner:
 
     # ---- idle listening -------------------------------------------------------------------------------------
 
+    def _held(self, radio):
+        job = self.idle_stuck.get(radio)
+        if job is not None and not job.alive():
+            del self.idle_stuck[radio]
+            return False
+        return job is not None
+
     def _radio_needed(self, radio, now):
         return (any(a[0].radio == radio for a in self.active)
                 or any(r.radio == radio and r.start <= now + timedelta(seconds=IDLE_LEAD_S) for r in self.pending))
@@ -324,6 +341,8 @@ class Runner:
         if job is not None and job.poll() is not None:     # it ended by itself
             job.stop(STOP_GRACE_S)                         # anything left of its group
             del self.idle_jobs[radio]
+            if job.alive():
+                self.idle_stuck[radio] = job
             self.idle_next[radio] = now + timedelta(seconds=IDLE_RETRY_S)
             self.log(f'{S._zulu(now)} idle {radio} ended (exit {job.poll()}); again in {IDLE_RETRY_S:g} s')
             job = None
@@ -332,9 +351,12 @@ class Runner:
             code, _ = job.stop(STOP_GRACE_S)
             del self.idle_jobs[radio]
             if job.alive():
-                self.stuck.append(job)
-            self.log(f'{S._zulu(now)} idle {radio} stopped for a recording (exit {code})')
-        elif job is None and not needed and not self.stopping and now >= self.idle_next.get(radio, now):
+                self.idle_stuck[radio] = job
+                self.log(f'{S._zulu(now)} idle {radio} would not stop: the radio is held')
+            why = 'the runner is stopping' if self.stopping else 'for a recording'
+            self.log(f'{S._zulu(now)} idle {radio} stopped {why} (exit {code})')
+        elif (job is None and not needed and not self.stopping and not self._held(radio)
+              and now >= self.idle_next.get(radio, now)):
             folder = os.path.join(self.dir, 'idle')
             try:
                 os.makedirs(folder, exist_ok=True)

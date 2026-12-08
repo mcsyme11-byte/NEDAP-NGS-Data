@@ -76,15 +76,17 @@ def main(argv=None):
         raise SystemExit(f"not published, so the upload would refuse them: {', '.join(other)} "
                          '(add --unpublished only when --to is not the upload inbox)')
 
+    limit = a.silence_limit if a.silence_limit is not None else (900 if a.source == '-' else 0)
+    if not 0 <= limit <= 86400:
+        raise SystemExit('--silence-limit must be 0 (off) to 86400 seconds')
+    rearm = min(5.0, limit / 4)                       # re-armed well inside the limit while frames come
+
     stream = lrit.FileStream()
     mosaic = products.Mosaic()
     composer = products.Composer()
     frames = open(a.frames, 'wb') if a.frames else None
     counts = {'cadus': 0, 'good': 0, 'files': 0, 'written': 0, 'last': [], 'reported': time.monotonic(),
               'armed': 0.0}
-    limit = a.silence_limit if a.silence_limit is not None else (900 if a.source == '-' else 0)
-    if limit < 0:
-        raise SystemExit('--silence-limit must be 0 or more')
 
     def summary():
         s = stream.assembler.stats
@@ -99,11 +101,9 @@ def main(argv=None):
 
     def take_vcdu(v):
         counts['good'] += 1
-        if limit and time.monotonic() - counts['armed'] > 5:      # a frame came: the radio is alive
+        if limit and time.monotonic() - counts['armed'] > rearm:  # a frame came: the radio is alive
             arm()
-        if time.monotonic() - counts['reported'] >= REPORT_S:
-            counts['reported'] = time.monotonic()
-            print(summary(), flush=True)
+        report()
         if frames:
             frames.write(v)
         for f in stream.process(v):
@@ -114,7 +114,13 @@ def main(argv=None):
                         counts['last'] = (counts['last'] + [os.path.basename(products.save(p, a.to))])[-3:]
                         counts['written'] += 1
 
+    def report():
+        if time.monotonic() - counts['reported'] >= REPORT_S:
+            counts['reported'] = time.monotonic()
+            print(summary(), flush=True)
+
     def take(cadus):
+        report()                                           # also while no frame comes
         for c in cadus:
             counts['cadus'] += 1
             if c.ok:

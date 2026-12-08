@@ -94,7 +94,9 @@ listening outside the SSTV recordings that need the same radio. It runs whenever
 or starting within 15 s; it is stopped (its whole process group) before a recording on its radio and started again
 afterwards, and if it ends by itself it is started again 30 s later. Recordings on other radios do not touch it
 (tested: it gives way and comes back, stays off during the recording, frees the radio before a recording already due
-starts, and restarts after ending).
+starts, and restarts after ending). If it will not die when stopped, its radio counts as held: no recording starts on
+it (each is reported as a failed pass) and no second idle command, until it is gone. Its radio must be one a chain
+uses, and `{radio}` is its only placeholder (a misspelt name would otherwise keep the radio during recordings).
 
 The record and decode commands are set at the bench build, once each radio is tested; until then the chains in the
 settings stay commented out. **The schedule file and the recording folders stay on the station**, like the `list`

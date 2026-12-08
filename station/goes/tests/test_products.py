@@ -260,6 +260,43 @@ class CommandLineTest(unittest.TestCase):
             writer.kill()
             writer.wait()
 
+    def test_frames_that_keep_coming_keep_it_running(self):
+        """Frames every 0.3 s and a 2 s limit: the watchdog is re-armed in time and does not stop the decoder."""
+        import threading
+        import time
+        vcdus = S.vcdus(S.cmip_segments(picture(14, (8, 40)), 13, T, segments=1)[0], vcid=5) + \
+            [S.fill(k) for k in range(12)]
+        with tempfile.TemporaryDirectory() as d:
+            fifo = os.path.join(d, 'frames.fifo')
+            os.mkfifo(fifo)
+
+            def feed():
+                with open(fifo, 'wb') as f:
+                    for v in vcdus:
+                        f.write(v)
+                        f.flush()
+                        time.sleep(0.3)
+            t = threading.Thread(target=feed)
+            t.start()
+            try:
+                with redirect_stdout(io.StringIO()):
+                    code = M.main(['--vcdus', fifo, '--to', os.path.join(d, 'inbox'), '--silence-limit', '2'])
+            finally:
+                t.join()
+            self.assertGreater(len(vcdus) * 0.3, 2 * 2)               # it ran well past the limit
+            self.assertEqual(code, 0)
+
+    def test_bad_limits_are_refused_before_anything_is_written(self):
+        with tempfile.TemporaryDirectory() as d:
+            old = os.path.join(d, 'old.bin')
+            with open(old, 'wb') as f:
+                f.write(b'kept')
+            for limit in ('-1', '99999999999'):
+                with self.assertRaises(SystemExit):
+                    M.main(['--vcdus', old, '--frames', old, '--silence-limit', limit])
+                with open(old, 'rb') as f:
+                    self.assertEqual(f.read(), b'kept')
+
     def test_samples_from_standard_input(self):
         """The whole chain from radio samples piped in (as from rtl_sdr), to the picture in the inbox."""
         import subprocess

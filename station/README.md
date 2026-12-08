@@ -26,13 +26,15 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 
 ## Still to write, in order
 
-1. The scheduler's record and decode commands for each radio (the scheduler itself is written, Dec 8, 2026), once
-   each radio's settings are tested at the bench build; then the service that keeps `ngs_passes run` going.
+1. At the bench build: each radio's record and decode commands for the scheduler (the scheduler, its idle listening
+   and its service file are written, Dec 8, 2026), the GOES radio's serial and gain in `goes/systemd/ngs-goes.service`,
+   and installing the services.
 2. ADS-B: the hourly statistics once ISED answers; the side-by-side run with readsb at the bench build.
 3. The receiving set-up for each radio (GOES full time; Meteor; the ISS; SatNOGS) with the proven decoders, at the
-   bench build; the station's status for `index.json`.
-4. The project's own decoders in the order decided: GOES HRIT (ADS-B, APRS, SSTV and Meteor LRPT are written);
-   then the meteor radar and the sky camera.
+   bench build; each of the project's decoders then runs beside its proven one until the developer approves the
+   switch. Failed passes already reach the station's status (`failed_passes_24h`).
+4. The meteor radar and the sky camera, once the developer approves their mock-ups. (Every program of the decided
+   order is written: ADS-B, APRS, SSTV, pass prediction and scheduling, Meteor LRPT and GOES HRIT.)
 
 ## How the station's own programs are written (Dec 7, 2026; `RESEARCH.md`)
 

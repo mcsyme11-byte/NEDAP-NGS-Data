@@ -41,18 +41,18 @@ def utc(t):
     return t.replace(tzinfo=timezone.utc) if t.tzinfo is None else t.astimezone(timezone.utc)
 
 
-def check_command(template, what):
+def check_command(template, what, allowed_names=PLACEHOLDERS):
     """Refuses a command template that shlex cannot split, or with any placeholder but the plain names in
     PLACEHOLDERS: no attribute or index (`{output.x}`, `{mode[0]}`), no conversion or format (`{seconds!r}`,
     `{norad:>8}`), no stray brace."""
-    allowed = ', '.join('{' + k + '}' for k in PLACEHOLDERS)
+    allowed = ', '.join('{' + k + '}' for k in allowed_names)
     try:
         words = shlex.split(template)
         for w in words:
             for _, name, spec, conv in string.Formatter().parse(w):
                 if name is None:
                     continue
-                if name not in PLACEHOLDERS or spec or conv:
+                if name not in allowed_names or spec or conv:
                     raise ValueError(f'{{{name}{"!" + conv if conv else ""}{":" + spec if spec else ""}}}')
     except ValueError as e:
         raise ValueError(f'{what}: {template!r}: {e}; allowed placeholders, as plain names: {allowed}') from None
@@ -254,10 +254,15 @@ def read(path):
 
 
 def idle_from_settings(raw, chains):
-    """[schedule.idle]: radio -> the command that listens on it while it is free (only {radio} means anything)."""
+    """[schedule.idle]: radio -> the command that listens on it while it is free. The radio must be one a chain uses
+    (else its recordings could never stop it: a misspelt name would keep the radio during them), and {radio} is the
+    only placeholder."""
+    radios = {c.radio for c in chains}
     out = {}
     for radio, cmd in raw.get('schedule', {}).get('idle', {}).items():
-        check_command(str(cmd), f'idle {radio}')
+        if str(radio) not in radios:
+            raise ValueError(f'idle {radio!r}: no chain uses this radio (chains use: {", ".join(sorted(radios)) or "none"})')
+        check_command(str(cmd), f'idle {radio}', ('radio',))
         out[str(radio)] = str(cmd)
     return out
 

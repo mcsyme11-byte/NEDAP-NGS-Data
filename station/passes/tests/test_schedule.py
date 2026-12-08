@@ -529,9 +529,43 @@ class IdleTest(unittest.TestCase):
 
     def test_settings(self):
         raw = tomllib.loads('[schedule.idle]\nradio3 = "rtl_sdr -d {radio} -"\n')
-        self.assertEqual(S.idle_from_settings(raw, []), {'radio3': 'rtl_sdr -d {radio} -'})
-        with self.assertRaises(ValueError):
-            S.idle_from_settings(tomllib.loads('[schedule.idle]\nradio3 = "x {where}"\n'), [])
+        self.assertEqual(S.idle_from_settings(raw, [self.c]), {'radio3': 'rtl_sdr -d {radio} -'})
+        for bad in ('radio3 = "x {where}"', 'radio3 = "rtl_fm -f {frequency_hz}"',   # {radio} is the only one
+                    '"radio 3" = "x {radio}"'):                                       # no chain uses that radio
+            with self.assertRaises(ValueError, msg=bad):
+                S.idle_from_settings(tomllib.loads(f'[schedule.idle]\n{bad}\n'), [self.c])
+
+    def test_an_idle_command_that_will_not_stop_holds_the_radio(self):
+        class Stuck:
+            pid = None
+
+            def poll(self):
+                return None
+
+            def send_signal(self, sig):
+                pass
+        saved = runner.STOP_GRACE_S, runner.KILL_WAIT_S
+        runner.STOP_GRACE_S, runner.KILL_WAIT_S = 0.1, 0.1
+        launched = []
+
+        def popen(argv, **k):
+            launched.append(argv[0])
+            return Stuck()
+        try:
+            inbox = os.path.join(self.d, 'inbox')
+            r = runner.Runner([self.c], os.path.join(self.d, 'rec'), popen=popen, log=lambda m: None,
+                              idle={'radio3': 'listen {radio}'}, inbox=inbox)
+            rec = rec_for(self.c, T)
+            rec.radio = 'radio3'
+            r.tick(T - timedelta(hours=1))
+            r.load([rec])
+            r.tick(T)                                              # idle will not stop: the recording is not started
+            self.assertEqual((r.active, launched), ([], ['listen']))
+            self.assertEqual(len(os.listdir(os.path.join(inbox, 'failed'))), 1)
+            r.tick(rec.end)                                        # and no second idle beside it
+            self.assertEqual(launched, ['listen'])
+        finally:
+            runner.STOP_GRACE_S, runner.KILL_WAIT_S = saved
 
 
 class RealOrbitTest(unittest.TestCase):
