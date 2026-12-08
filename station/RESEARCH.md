@@ -125,6 +125,19 @@ CC BY-NC-SA 4.0: we learn from it and cite it, and copy nothing from it into the
 - Tests: NOAA's sample `.lrit` files (for the file layer, published by NOAA); NOAA's software receiver comes with a
   noiseless test file (**to confirm** that it can be downloaded); our own recordings compared with SatDump and
   goestools.
+- Found Dec 8, 2026 (goestools' source, BSD-2, read for facts only; NOAA OSPO's HRIT/EMWIN broadcast page): HRIT is
+  BPSK at 927,000 symbols a second on 1694.1 MHz; the frame bits are **NRZ-M** coded before the convolutional code
+  (as on Meteor); the code's G2 symbol is **not inverted** (goestools: polynomials 0x4F, 0x6D, as on Meteor);
+  Reed-Solomon in the CCSDS **dual** basis (goestools' table matches ours). So the Meteor receiver's frame path
+  (`station/meteor/ngs_meteor/receive.py` with `nrzm=True, dual=True, invert_g2=False`) fits GOES once a BPSK
+  demodulator feeds it. goestools filters with roll-off 0.5 where NOAA gives 0.3 (to confirm which works better on our
+  recordings).
+- Plan for GOES (Dec 8, 2026): (1) a BPSK demodulator (carrier from the 2nd power, clock from the envelope, phase from
+  the 2nd power; its half-turn ambiguity is removed by NRZ-M), into the existing frame path; (2) speed: GOES runs
+  without a break at about 464,000 decoded bits a second, so the Reed-Solomon decoder moves to C as the Viterbi
+  decoder did, and the whole chain is measured against real time on the station's processor; (3) the file layer (LRIT
+  and HRIT headers, CGMS 03; NOAA's own header types); (4) Rice decompression (CCSDS 121.0), in C; (5) the full-disk
+  pictures from their segments, and the products the site publishes.
 
 ### Later: the meteor radar and the sky camera
 
