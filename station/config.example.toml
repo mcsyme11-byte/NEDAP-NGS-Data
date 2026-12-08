@@ -51,6 +51,9 @@ report_failed = true             # a failed pass is reported to <inbox>/failed/ 
 # priority = 1                     # goes before the packet listening on the same radio
 # events_only = true
 #
+# [schedule.idle]                  # listening while a radio is free; stopped for that radio's recordings
+# radio3 = "sh -c 'rtl_sdr -d {radio} -f 145825000 -s 240000 - | python3 -m ngs_aprs --iq 240000 - --quiet --count-to /home/ngs/ngs/inbox'"
+#
 # [[schedule.event]]               # kept by hand from each ARISS announcement
 # chain = "iss-sstv"
 # start = 2026-12-20T10:00:00Z

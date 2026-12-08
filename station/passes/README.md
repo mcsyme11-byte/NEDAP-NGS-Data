@@ -89,6 +89,13 @@ next recording goes ahead; stopping the service stops every recording under way 
 (`<inbox>/failed/`, the `inbox` setting), which counts it in the station's status; `report_failed = false` in
 `[schedule]` turns that off. `systemd/ngs-schedule.service` keeps `run` going (installed at the bench build).
 
+A radio may also have an **idle command** (`[schedule.idle]`), for listening while it is free: radio 3's ISS packet
+listening outside the SSTV recordings that need the same radio. It runs whenever its radio has no recording under way
+or starting within 15 s; it is stopped (its whole process group) before a recording on its radio and started again
+afterwards, and if it ends by itself it is started again 30 s later. Recordings on other radios do not touch it
+(tested: it gives way and comes back, stays off during the recording, frees the radio before a recording already due
+starts, and restarts after ending).
+
 The record and decode commands are set at the bench build, once each radio is tested; until then the chains in the
 settings stay commented out. **The schedule file and the recording folders stay on the station**, like the `list`
 output: pass times to the second with their elevations, over several passes, could narrow down where it is.

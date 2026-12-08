@@ -253,6 +253,15 @@ def read(path):
     return _from_zulu(raw['made']), recs
 
 
+def idle_from_settings(raw, chains):
+    """[schedule.idle]: radio -> the command that listens on it while it is free (only {radio} means anything)."""
+    out = {}
+    for radio, cmd in raw.get('schedule', {}).get('idle', {}).items():
+        check_command(str(cmd), f'idle {radio}')
+        out[str(radio)] = str(cmd)
+    return out
+
+
 def chains_from_settings(raw):
     """Chains and events from the station's settings ([[schedule.chain]] and [[schedule.event]] tables)."""
     s = raw.get('schedule', {})

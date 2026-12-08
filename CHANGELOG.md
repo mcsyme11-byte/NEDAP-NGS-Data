@@ -25,6 +25,8 @@
   events kept; no recording made only of margins; no pass recorded twice when its predicted times move; a time limit
   on decodes; the service stops within a second or two. Failed passes are reported to the upload's inbox for the
   station's status. 18 parts broken on purpose again, each caught (after four new test cases).
+- `station/passes/`: idle listening per radio (`[schedule.idle]`): radio 3's ISS packet listening runs while the radio
+  is free, gives way 15 s before an SSTV recording on it and comes back afterwards; tested, each part broken on purpose.
 - `station/goes/`: for months of running: a summary line every 10 minutes for the service's log; a watchdog that stops
   the decoder (exit 4, so the service restarts the radio) when no frame is corrected for 15 minutes, as when the radio
   stalls with its pipe still open; no list of every picture kept in memory. Tested with a pipe that stalls.

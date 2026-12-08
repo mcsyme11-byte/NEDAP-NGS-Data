@@ -76,7 +76,7 @@ def run(raw, s, cache, station, hours):
     chains, _ = schedule.chains_from_settings(raw)
     inbox = raw.get('inbox') if sched.get('report_failed', True) else None
     r = runner.Runner(chains, sched.get('recordings', '~/ngs/recordings'),
-                      log=lambda m: print(m, flush=True), inbox=inbox)
+                      log=lambda m: print(m, flush=True), inbox=inbox, idle=schedule.idle_from_settings(raw, chains))
     stopping = []
     signal.signal(signal.SIGTERM, lambda *a: stopping.append(1))
     next_plan = None                                   # on the monotonic clock: a clock step cannot delay a plan
@@ -138,7 +138,7 @@ def main(argv=None):
         with open(a.config, 'rb') as f:
             raw = tomllib.load(f)
         try:
-            schedule.chains_from_settings(raw)
+            schedule.idle_from_settings(raw, schedule.chains_from_settings(raw)[0])
         except (KeyError, ValueError) as e:
             print(f'the [schedule] settings: {e}', file=sys.stderr)
             return 2

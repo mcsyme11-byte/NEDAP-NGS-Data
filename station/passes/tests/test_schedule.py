@@ -457,6 +457,83 @@ class ReviewTest(unittest.TestCase):
             self.assertTrue(any('nothing decoded' in m for m in logs))
 
 
+class IdleTest(unittest.TestCase):
+    """Continuous listening on a radio while it is free (radio 3's ISS packet listening)."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.saved = runner.STOP_GRACE_S
+        runner.STOP_GRACE_S = 2.0
+        self.idle = (f'{PY} -c "import os,sys,time; open(sys.argv[1]+\'/idle-\'+str(os.getpid()),\'w\').close(); '
+                     f'time.sleep(120)" {self.d}')
+        self.c = S.Chain('iss-sstv', 'radio3', {25544: 145.8e6}, margin_s=0, min_record_s=0,
+                         record=f'{PY} -c "import time; time.sleep(120)"')
+
+    def tearDown(self):
+        import shutil
+        runner.STOP_GRACE_S = self.saved
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def test_idle_gives_way_to_a_recording_and_comes_back(self):
+        r = runner.Runner([self.c], os.path.join(self.d, 'rec'), log=lambda m: None,
+                          idle={'radio3': self.idle, 'radio9': self.idle})
+        rec = rec_for(self.c, T)
+        rec.radio = 'radio3'
+        r.load([rec])
+        due = r.tick(T - timedelta(minutes=5))                     # both radios free: both listen
+        self.assertEqual(sorted(r.idle_jobs), ['radio3', 'radio9'])
+        self.assertEqual(due, T - timedelta(seconds=runner.IDLE_LEAD_S))   # it wakes in time to free radio 3
+        first3 = r.idle_jobs['radio3']
+        r.tick(due)                                                # radio 3 freed ahead of its recording
+        self.assertEqual(sorted(r.idle_jobs), ['radio9'])          # radio 9 untouched
+        self.assertFalse(first3.alive())
+        r.tick(T)
+        self.assertEqual(len(r.active), 1)
+        self.assertNotIn('radio3', r.idle_jobs)                    # not during the recording
+        r.tick(T + timedelta(minutes=5))
+        self.assertNotIn('radio3', r.idle_jobs)
+        r.tick(rec.end)                                            # the recording over: listening again
+        self.assertEqual(sorted(r.idle_jobs), ['radio3', 'radio9'])
+        self.assertIsNot(r.idle_jobs['radio3'], first3)
+        r.stop_all(rec.end + timedelta(minutes=1))                 # everything stops
+        self.assertEqual(r.idle_jobs, {})
+
+    def test_a_recording_already_due_frees_the_radio_first(self):
+        logs = []
+        r = runner.Runner([self.c], os.path.join(self.d, 'rec'), log=logs.append, idle={'radio3': self.idle})
+        r.tick(T - timedelta(hours=1))
+        job = r.idle_jobs['radio3']
+        rec = rec_for(self.c, T)
+        rec.radio = 'radio3'
+        r.load([rec])                                              # a new plan, its recording due at once
+        r.tick(T)
+        self.assertFalse(job.alive())
+        self.assertEqual(len(r.active), 1)
+        stopped = [i for i, m in enumerate(logs) if 'idle radio3 stopped' in m]
+        started = [i for i, m in enumerate(logs) if 'recording Meteor' in m]
+        self.assertTrue(stopped and started and stopped[0] < started[0], logs)   # the radio freed first
+        r.stop_all(T + timedelta(minutes=1))
+
+    def test_idle_that_ends_is_started_again_later(self):
+        r = runner.Runner([self.c], os.path.join(self.d, 'rec'), log=lambda m: None,
+                          idle={'radio3': f'{PY} -c "raise SystemExit(1)"'})
+        r.tick(T)
+        job = r.idle_jobs['radio3']
+        job.proc.wait(timeout=30)
+        r.tick(T + timedelta(seconds=1))                           # it ended: a pause first
+        self.assertNotIn('radio3', r.idle_jobs)
+        self.assertEqual(r.idle_next['radio3'], T + timedelta(seconds=1 + runner.IDLE_RETRY_S))
+        r.tick(T + timedelta(seconds=1 + runner.IDLE_RETRY_S))
+        self.assertIn('radio3', r.idle_jobs)
+        r.stop_all(T + timedelta(minutes=5))
+
+    def test_settings(self):
+        raw = tomllib.loads('[schedule.idle]\nradio3 = "rtl_sdr -d {radio} -"\n')
+        self.assertEqual(S.idle_from_settings(raw, []), {'radio3': 'rtl_sdr -d {radio} -'})
+        with self.assertRaises(ValueError):
+            S.idle_from_settings(tomllib.loads('[schedule.idle]\nradio3 = "x {where}"\n'), [])
+
+
 class RealOrbitTest(unittest.TestCase):
     def test_plan_from_real_elements(self):
         """A day of Meteor-M N2-4 passes over Greenwich, from the elements the pass tests use."""
