@@ -139,6 +139,20 @@ class SaveTest(unittest.TestCase):
                 self.assertTrue(np.array_equal(np.asarray(im), picture(9)))
 
 
+class PublishedTest(unittest.TestCase):
+    def test_same_list_as_the_upload_check(self):
+        """The decoder's published products are exactly those dev/check_data.py lets through."""
+        import importlib.util
+        path = os.path.join(HERE, '..', '..', '..', 'dev', 'check_data.py')
+        spec = importlib.util.spec_from_file_location('check_data', path)
+        check = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(check)
+        names = [f'{r}-{p}' for r in ('full-disk', 'meso-1', 'meso-2')
+                 for p in ['fc'] + [f'ch{b:02d}' for b in range(1, 17)]]
+        self.assertEqual([n for n in names if PR.PUBLISHED.match(n)], [n for n in names if check.GOES_PRODUCT.match(n)])
+        self.assertEqual(sorted(PR.DEFAULT_WANTED), sorted(n for n in names if check.GOES_PRODUCT.match(n)))
+
+
 class FalseColourTest(unittest.TestCase):
     def test_recipe(self):
         vis = np.array([[0, 255], [200, 30]], np.uint8)
@@ -200,15 +214,19 @@ class CommandLineTest(unittest.TestCase):
             out = io.StringIO()
             with redirect_stdout(out):
                 M.main(['--vcdus', frames, '--to', inbox])
-            self.assertEqual(sorted(os.listdir(os.path.join(inbox, 'goes'))),       # only the products asked for
-                             ['20261208T153021Z-full-disk-ch13.json', '20261208T153021Z-full-disk-ch13.png'])
+            names = sorted(os.listdir(os.path.join(inbox, 'goes')))                # by default the published
+            self.assertEqual(names, [f'20261208T153021Z-full-disk-{p}.{e}' for p in ('ch02', 'ch13', 'fc')
+                                     for e in ('json', 'png')])
             self.assertIn('6 files; 2 pictures', out.getvalue())
+            only = os.path.join(d, 'only')
             with redirect_stdout(io.StringIO()):
-                M.main(['--vcdus', frames, '--to', inbox, '--products', 'full-disk-ch02,full-disk-ch13'])
-            self.assertEqual(len(os.listdir(os.path.join(inbox, 'goes'))), 4)
+                M.main(['--vcdus', frames, '--to', only, '--products', 'full-disk-ch13'])
+            self.assertEqual(len(os.listdir(os.path.join(only, 'goes'))), 2)          # only the products asked for
+            with self.assertRaises(SystemExit):                                         # the upload would refuse it
+                M.main(['--vcdus', frames, '--to', inbox, '--products', 'full-disk-ch13,meso-1-ch13'])
+            other = os.path.join(d, 'other')
             with redirect_stdout(io.StringIO()):
-                M.main(['--vcdus', frames, '--to', inbox, '--products', 'full-disk-fc'])
-            self.assertIn('20261208T153021Z-full-disk-fc.png', os.listdir(os.path.join(inbox, 'goes')))
+                M.main(['--vcdus', frames, '--to', other, '--products', 'meso-1-ch13', '--unpublished'])
             with self.assertRaises(SystemExit):
                 M.main(['--to', inbox])
 

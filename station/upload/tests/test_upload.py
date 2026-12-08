@@ -225,6 +225,21 @@ class TestWindow(Base):
         self.assertFalse(os.path.exists(os.path.join(self.cfg.site, 'iss/sstv/20261201-ariss-1.jpg')))
         self.assertEqual(self.check(), [])
 
+    def test_goes_keeps_a_daily_picture_of_each_product(self):
+        """Days 2 to 7 keep the latest picture of each day for each product, not one for all products together
+        (docs/RETENTION.md, "The window"; the Data & Publishing handoff of Dec 8, 2026)."""
+        products = ('full-disk-fc', 'full-disk-ch02', 'full-disk-ch13')
+        for d in (2, 3):
+            for h in (2, 8):
+                for p in products:
+                    self.goes(T0 - timedelta(days=d, hours=h), name=f'{p}-{d}{h}', product=p)
+        rn.run(self.cfg, now=T0, push=False)
+        kept = sorted((g['product'], g['time']) for g in self.published()['goes']['pictures'])
+        want = sorted((p, (T0 - timedelta(days=d, hours=2)).strftime('%Y-%m-%dT%H:%M:00Z'))
+                      for d in (2, 3) for p in products)
+        self.assertEqual(kept, want)                                   # each product's latest on each day
+        self.assertEqual(self.check(), [])
+
     def test_size_limit_removes_oldest_first(self):
         for h in range(6):
             self.goes(T0 - timedelta(hours=h), name=f'g{h}')

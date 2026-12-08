@@ -15,6 +15,14 @@
 - `docs/FORMAT.md`: the GOES product names fixed (`full-disk-chNN`, `full-disk-fc`); the example uses `full-disk-ch13`.
 - `dev/check_data.py`: refuses a GOES product that is not published, with a self-test case.
 
+## December 8, 2026 — NGS: the GOES products published (Data & Publishing's handoff of Dec 8)
+
+- `station/goes/`: by default the decoder writes the eight products published (`full-disk-fc` and the seven
+  full-disk bands), and refuses any other name for the inbox, since the upload's check would refuse it
+  (`--unpublished` allows them for another folder). A test keeps its list the same as `dev/check_data.py`'s.
+- `station/upload/`: the window keeps, for days 2 to 7, the latest picture of each day **for each GOES product**
+  (it kept one for all products together), as `docs/RETENTION.md` says; with a test that fails on the old rule.
+
 ## December 8, 2026 — NGS: GOES HRIT, from frames to pictures
 
 - `station/goes/`: the rest of the GOES HRIT decoder after the demodulator. The file layer (packets from each virtual

@@ -17,7 +17,8 @@ for facts only; to confirm on the station's stream):
 
 Product names, decided here (docs/FORMAT.md leaves them to the receiving software): full-disk-chNN and meso-1-chNN,
 meso-2-chNN (NN the ABI band, two digits), and full-disk-fc, meso-1-fc, meso-2-fc for the false-colour picture below.
-Which of them the station writes is a setting (`wanted`), because each picture written is published.
+Which of them the station writes is a setting (`wanted`), because each picture written is published; by default
+the eight published (PUBLISHED below), and no others unless asked for outside the inbox.
 
 False colour (the project's own recipe, Dec 8, 2026): band 2 (visible, 0.64 um) as red and green, band 13 (infrared,
 10.3 um; its values already run cold = bright) as blue, from the two pictures of the same scan. High cold cloud comes
@@ -34,7 +35,13 @@ from datetime import datetime, timezone
 import numpy as np
 
 SATELLITES = {16: 'GOES-16', 17: 'GOES-17', 18: 'GOES-18', 19: 'GOES-19'}
-DEFAULT_WANTED = ('full-disk-ch13',)
+# The products published (decided by Data & Publishing with the developer, Dec 8, 2026; docs/RETENTION.md, "GOES products
+# published"): the seven full-disk bands HRIT carries and the false colour, the site's main picture. The upload's check
+# (dev/check_data.py) refuses any other GOES product, so the decoder writes no other to the inbox; a test keeps the two
+# lists the same.
+PUBLISHED = re.compile(r'^full-disk-(ch(02|07|08|09|13|14|15)|fc)$')
+DEFAULT_WANTED = ('full-disk-fc', 'full-disk-ch02', 'full-disk-ch07', 'full-disk-ch08', 'full-disk-ch09',
+                  'full-disk-ch13', 'full-disk-ch14', 'full-disk-ch15')
 
 
 def ancillary(f):

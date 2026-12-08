@@ -14,7 +14,7 @@ From `station/goes`, on a recording or on a file of corrected VCDUs:
 
 ```
 python3 -m ngs_goes hrit.cs16 --rate 2400000 --format cs16 --to ~/ngs/inbox
-python3 -m ngs_goes --vcdus frames.bin --to ~/ngs/inbox --products full-disk-ch13,full-disk-ch02
+python3 -m ngs_goes --vcdus frames.bin --to ~/ngs/inbox --products full-disk-fc,full-disk-ch13
 rtl_sdr -f 1694100000 -s 2400000 - | python3 -m ngs_goes - --rate 2400000 --format cu8 --to ~/ngs/inbox
 ```
 
@@ -26,8 +26,11 @@ Products are named `full-disk-chNN`, `meso-1-chNN` and `meso-2-chNN` (NN the ABI
 `full-disk-fc`, `meso-1-fc` and `meso-2-fc`: a false-colour picture of the project's own recipe, band 2 (visible) as
 red and green and band 13 (infrared, cold = bright) as blue, from the two pictures of one scan. High cloud comes out
 white, low cloud pale yellow, land tan, the sea dark, thin ice cloud blue, and the night side's clouds blue. Only those
-named by `--products` are written, by default `full-disk-ch13` (infrared, so day and night), because every picture
-written to the inbox is published. Which to publish is for the developer and the Data & Publishing chat to decide.
+named by `--products` are written, because every picture written to the inbox is published. By default these are
+the eight published (decided Dec 8, 2026; `docs/RETENTION.md`, "GOES products published"): `full-disk-fc`, the
+site's main picture, and `full-disk-ch02`, `-ch07`, `-ch08`, `-ch09`, `-ch13`, `-ch14` and `-ch15`. The upload's
+check refuses any other GOES product, so other names are refused unless `--unpublished` is given, for a folder that
+is not the inbox; a test keeps the decoder's list the same as the check's.
 
 **Test:** from `station/goes`, `python3 -m unittest discover -s tests -v`. Some Rice tests run libaec (BSD-2) beside
 ours when it is installed (`sudo apt install libaec-dev`, on the test machine only; the station does not need it);

@@ -9,9 +9,11 @@ file of corrected VCDUs (892 bytes each, as --frames writes them):
 A source of "-" reads the samples from the standard input for as long as they come (the broadcast never stops), each
 picture written as soon as all its segments are in.
 
-The pictures named by --products (default full-disk-ch13; others: full-disk-chNN, meso-1-chNN, meso-2-chNN, NN the
-ABI band, and full-disk-fc, meso-1-fc, meso-2-fc, the false colour made from bands 2 and 13; see products.py) go to <inbox>/goes/ as a PNG and its description (.json, written last), the form the upload reads
-(station/upload/README.md); every picture written there is published, so ask before adding products. --frames FILE
+The pictures named by --products (default: the eight published, full-disk-fc and full-disk-ch02, -ch07, -ch08,
+-ch09, -ch13, -ch14, -ch15; see products.py) go to <inbox>/goes/ as a PNG and its description (.json, written last), the form the upload reads
+(station/upload/README.md); every picture written there is published, and the upload refuses any other GOES product,
+so other names (meso-1-chNN, meso-2-chNN, meso-1-fc, meso-2-fc) are refused unless --unpublished is given, for a
+folder that is not the inbox. --frames FILE
 also writes every corrected VCDU, to compare with goestools or SatDump. --workers N demodulates in N worker processes
 (for real time on the station's four cores). Running continuously from the radio is a later step (station/RESEARCH.md).
 """
@@ -45,12 +47,18 @@ def main(argv=None):
     ap.add_argument('--products', default=','.join(products.DEFAULT_WANTED),
                     help='the pictures to write, separated by commas (default %(default)s)')
     ap.add_argument('--frames', metavar='FILE', help='also write every corrected VCDU (892 bytes each) to FILE')
+    ap.add_argument('--unpublished', action='store_true',
+                    help='allow products that are not published (only for a folder that is not the upload inbox)')
     a = ap.parse_args(argv)
     if (a.source is None) == (a.vcdus is None):
         raise SystemExit('give either a recording or --vcdus FILE')
     if a.source is not None and (a.rate is None or a.rate < 2 * bpsk.SYMBOL_RATE):
         raise SystemExit(f'--rate must be given, at least {2 * bpsk.SYMBOL_RATE:g} Hz for 927,000 symbols a second')
     wanted = {w.strip() for w in a.products.split(',') if w.strip()}
+    other = sorted(w for w in wanted if not products.PUBLISHED.match(w))
+    if other and not a.unpublished:
+        raise SystemExit(f"not published, so the upload would refuse them: {', '.join(other)} "
+                         '(add --unpublished only when --to is not the upload inbox)')
 
     stream = lrit.FileStream()
     mosaic = products.Mosaic()

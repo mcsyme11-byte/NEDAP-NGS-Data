@@ -125,8 +125,8 @@ def prune(cat, now, cfg):
     recent = [g for g in cat['goes'] if from_zulu(g['time']) >= day_ago]
     older = [g for g in cat['goes'] if week_ago <= from_zulu(g['time']) < day_ago]
     per_day = {}
-    for g in older:                                     # one picture per day: the latest of each UTC day
-        d = g['time'][:10]
+    for g in older:                                     # one picture per day for each product: its latest that UTC day
+        d = (g['product'], g['time'][:10])
         if d not in per_day or g['time'] > per_day[d]['time']:
             per_day[d] = g
     cat['goes'] = recent + list(per_day.values())
