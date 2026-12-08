@@ -107,3 +107,14 @@ class Demodulator(Q.Demodulator):
 
     def __init__(self, fs, symbol_rate=SYMBOL_RATE, shift_hz=0.0):
         super().__init__(fs, symbol_rate, offset=False, shift_hz=shift_hz, demod=demodulate, per_symbol=1)
+
+
+class ParallelDemodulator(Q.ParallelDemodulator):
+    """Demodulator, with its chunks in worker processes (the station's cores): for decoding in real time."""
+
+    CHUNK_S = Demodulator.CHUNK_S
+    OVERLAP_S = Demodulator.OVERLAP_S
+
+    def __init__(self, fs, symbol_rate=SYMBOL_RATE, shift_hz=0.0, workers=None):
+        super().__init__(fs, symbol_rate, offset=False, shift_hz=shift_hz, demod=demodulate, per_symbol=1,
+                         workers=workers)

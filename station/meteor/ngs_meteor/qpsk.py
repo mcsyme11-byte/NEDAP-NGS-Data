@@ -393,6 +393,10 @@ class Demodulator:
                          float(np.interp(at, state['centres'], state['rate_est'])))
         elif not last:
             self.hint = None                           # not locked at the end: the next chunk acquires afresh
+        return self._join(z, last)
+
+    def _join(self, z, last):
+        """Joins a chunk's samples to those already given out; returns the new ones."""
         half_overlap = int((self.overlap / 2) / self.fs * self.rate * self.per_symbol)      # in samples given out
         stop = z.size if last else z.size - half_overlap   # the next chunk starts again here
         if self.tail is None or not np.all(np.isfinite(self.tail)) or not np.any(self.tail):
@@ -416,3 +420,60 @@ class Demodulator:
         if piece.size and np.any(piece):
             self.tail = np.concatenate([self.tail if self.tail is not None else np.zeros(0), piece])[-self.MATCH:]
         return piece
+
+
+def _demod_job(demod, x, fs, rate, offset):
+    """One chunk, in a worker process (no hint: chunks running at once cannot hand estimates on)."""
+    return demod(x, fs, rate, offset=offset, hint=None, state={})
+
+
+class ParallelDemodulator(Demodulator):
+    """The chunked demodulator with its chunks demodulated in worker processes, several at once, and joined in order
+    here: for a broadcast that never stops (GOES), on a processor with several cores. Each chunk acquires its own
+    carrier (no hint), which costs little on a steady, strong signal. close() (or leaving a with block) stops the
+    workers."""
+
+    def __init__(self, fs, symbol_rate=SYMBOL_RATE, offset=True, shift_hz=0.0, demod=None, per_symbol=2,
+                 workers=None):
+        super().__init__(fs, symbol_rate, offset, shift_hz, demod, per_symbol)
+        import concurrent.futures
+        self.workers = workers or max(1, (os.cpu_count() or 2) - 1)
+        self.pool = concurrent.futures.ProcessPoolExecutor(self.workers)
+        self.pending = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def close(self):
+        if self.pool is not None:
+            self.pool.shutdown(cancel_futures=True)
+            self.pool = None
+
+    def process(self, samples):
+        self.buf = np.concatenate([self.buf, self.front(samples)])
+        while self.buf.size >= self.chunk + self.overlap:
+            x = self.buf[:self.chunk + self.overlap].copy()
+            self.pending.append(self.pool.submit(_demod_job, self.demod, x, self.fs, self.rate, self.offset))
+            self.buf = self.buf[self.chunk:]
+        out = []
+        # hand on, in order, the chunks that are done; wait only when too many are queued (bounded memory)
+        while self.pending and (self.pending[0].done() or len(self.pending) > 2 * self.workers):
+            out.append(self._joined(self.pending.pop(0).result(), last=False))
+        return np.concatenate(out) if out else np.zeros(0, dtype=np.complex128)
+
+    def flush(self):
+        out = [self._joined(f.result(), last=False) for f in self.pending]
+        self.pending = []
+        if self.buf.size > int(0.5 * self.fs):
+            out.append(self._joined(self.demod(self.buf, self.fs, self.rate, offset=self.offset, hint=None,
+                                               state={}), last=True))
+        self.buf = np.zeros(0, dtype=np.complex64)
+        self.close()
+        return np.concatenate(out) if out else np.zeros(0, dtype=np.complex128)
+
+    def _joined(self, z, last):
+        self.stats['chunks'] += 1
+        return self._join(z, last)

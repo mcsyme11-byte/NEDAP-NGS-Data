@@ -68,6 +68,23 @@ class TestBpsk(unittest.TestCase):
             got, _ = frames_through(60, 3, fs=3000000.0, freq_hz=30000, phase=phase, snr_db=4.0)   # about 1 s
             self.assertEqual(got, 60, phase)
 
+    def test_parallel_demodulation(self):
+        # chunks demodulated in another process and joined in order: the same frames as in one process
+        rng = np.random.default_rng(5)
+        datas = [rng.integers(0, 256, 892, dtype=np.uint8).tobytes() for _ in range(150)]
+        bits = np.unpackbits(np.frombuffer(b''.join(F.build(d, dual=True) for d in datas), dtype=np.uint8))
+        x = B.modulate(C.encode(C.nrzm_encode(bits), invert_g2=False), FS, freq_hz=8000, snr_db=3.0, rng=rng)
+        with B.ParallelDemodulator(FS, workers=1) as d:
+            rx = R.Receiver(symbol_rate=B.SYMBOL_RATE, nrzm=True, dual=True, invert_g2=False)
+            got = []
+            for i in range(0, x.size, 1 << 20):
+                got += rx.process(d.process(x[i:i + (1 << 20)]))
+            got += rx.process(d.flush()) + rx.flush()
+        ok = [g.data for g in got if g.ok]
+        self.assertEqual(sum(dd in ok for dd in datas), 150)                 # about 2.6 s: a join or two
+        self.assertGreaterEqual(d.stats['chunks'], 2)
+        self.assertEqual(d.stats['joins_failed'], 0)
+
     def test_noise_alone_gives_no_frames(self):
         rng = np.random.default_rng(4)
         x = (rng.normal(size=int(FS)) + 1j * rng.normal(size=int(FS))).astype(np.complex64)

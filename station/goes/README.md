@@ -21,7 +21,7 @@ one code bit a symbol; the frame bits NRZ-M coded, then the CCSDS convolutional 
 
 | File | What it does |
 |---|---|
-| `ngs_goes/bpsk.py` | Our transmitter (for tests), and the demodulator: Meteor's, with BPSK's powers (the carrier from the square, the phase from the square of the symbols; NRZ-M removes the half turn left open), one sample a symbol, in chunks of 2 s |
+| `ngs_goes/bpsk.py` | Our transmitter (for tests), and the demodulator: Meteor's, with BPSK's powers (the carrier from the square, the phase from the square of the symbols; NRZ-M removes the half turn left open), one sample a symbol, in chunks of 2 s; `ParallelDemodulator` demodulates the chunks in worker processes and joins them in order |
 
 ## How it was checked (Dec 8, 2026)
 
@@ -38,6 +38,9 @@ power instead of the square also works (BPSK leaves a tone there too, only weake
 
 ## Next: real time
 
-GOES never stops, so the station must decode at least as fast as it receives. One core here gives 0.9 x. The chunks
-of the demodulator are independent, so the plan is to demodulate them in parallel on the mini PC's four cores while
-the frame path runs in the main process (expected about 2.5 x), and to measure it on the station's own processor.
+GOES never stops, so the station must decode at least as fast as it receives. One core here gives about 1 x: the
+demodulator needs about 0.73 s for each second of signal, the frame path about 0.27 s. `ParallelDemodulator` (written
+Dec 8, 2026; every frame, joins exact) moves the demodulator into worker processes; this workspace has only two
+virtual cores, which the main process and one worker share, so it gains nothing here. On the mini PC's four cores,
+two or three workers should give about 2 to 3 x; that is to be measured on the station's own processor. Acquiring the
+carrier costs little (the same time with or without a hint), so the next saving is the demodulator's per-sample work.
