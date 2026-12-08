@@ -453,11 +453,17 @@ class TestCommandLine(unittest.TestCase):
                 f.write(iq.to_bytes(0.3 * sig, 'cu8'))
             stdout, sys.stdout = sys.stdout, open(os.devnull, 'w')
             try:
-                cli.main([path, '--rate', '288000', '--start', '2026-12-24T11:59:59-07:00', '--to', tmp,
-                          '--frames', os.path.join(tmp, 'f.vcdu')])
+                code = cli.main([path, '--rate', '288000', '--start', '2026-12-24T11:59:59-07:00', '--to', tmp,
+                                 '--frames', os.path.join(tmp, 'f.vcdu')])
+                noise = os.path.join(tmp, 'noise.cu8')                  # a pass with nothing in it
+                with open(noise, 'wb') as f:
+                    f.write(iq.to_bytes(0.1 * (rng.normal(size=288000) + 1j * rng.normal(size=288000)), 'cu8'))
+                nothing = cli.main([noise, '--rate', '288000', '--start', '2026-12-24T13:00:00Z', '--to', tmp])
             finally:
                 sys.stdout.close()
                 sys.stdout = stdout
+            self.assertEqual((code, nothing), (0, 3))                  # 3: nothing decoded, a failed pass
+            self.assertFalse(os.path.exists(os.path.join(tmp, 'meteor', '20261224T130000Z')))
             folder = os.path.join(tmp, 'meteor', '20261224T185959Z')
             with open(os.path.join(folder, 'pass.json')) as f:
                 desc = json.load(f)

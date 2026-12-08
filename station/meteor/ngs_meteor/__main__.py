@@ -10,6 +10,8 @@ The samples are read as they come (cu8, as rtl_sdr writes them; --format cs16 or
 channels are there; then pass.json (start, satellite, products), written last, the form the upload reads
 (station/upload/README.md). --frames FILE also writes every corrected VCDU (892 bytes each), to compare with SatDump
 (compare.py). --qpsk reads plain QPSK (earlier Meteor satellites) instead of offset QPSK with NRZ-M.
+
+Exit status: 0 when pictures were written, 3 when nothing was decoded (the scheduler then counts the pass as failed).
 """
 import argparse
 import json
@@ -121,7 +123,7 @@ def main(argv=None):
     products = save(imager, folder, start, a.satellite) if counts['good'] else {}
     print(f"{counts['good']} of {counts['cadus']} frames corrected; {demux.stats['packets']} packets; "
           f"{imager.stats['segments']} image segments; products: {', '.join(products) or 'none'}")
-    return 0
+    return 0 if products else 3
 
 
 if __name__ == '__main__':

@@ -109,7 +109,7 @@ def main(argv=None):
         print(f'{p.mode.name}: {p.lines_received} of {M.repeats(p.mode)} lines, {p.syncs_found} syncs found, clock {p.clock_ratio:.5f}{extra} -> {path}')
     if not pictures:
         print('no picture found')
-    return 0
+    return 0 if pictures else 3          # 3: nothing decoded (the scheduler counts the pass as failed)
 
 
 if __name__ == '__main__':

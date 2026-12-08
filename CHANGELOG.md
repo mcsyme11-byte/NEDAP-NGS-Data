@@ -17,6 +17,9 @@
 
 ## December 8, 2026 — NGS: the scheduler
 
+- `station/meteor/`, `station/sstv/`: the decoders exit with 3 when they decode nothing (0 when they write pictures),
+  so the scheduler can count the pass as failed; tested both ways.
+
 - `station/passes/`: the schedule (`schedule.py`): chains (one kind of recording on one radio) and announced events,
   conflicts settled by rule (priority, then the higher pass, then the earlier; the loser shortened to its longest free
   stretch or dropped, the reason kept), written as a schedule file with no position in it. The runner (`runner.py`)

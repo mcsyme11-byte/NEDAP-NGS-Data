@@ -237,10 +237,19 @@ class TestDecoder(unittest.TestCase):
                 w.writeframes((np.clip(a / 2, -1, 1) * 32767).astype('<i2').tobytes())
             stdout, sys.stdout = sys.stdout, open(os.devnull, 'w')
             try:
-                cli.main([wav, '--audio', '48000', '--to', tmp, '--start', '2026-12-24T16:59:59-07:00'])   # 23:59:59 UTC
+                code = cli.main([wav, '--audio', '48000', '--to', tmp, '--start', '2026-12-24T16:59:59-07:00'])  # 23:59:59 UTC
+                quiet = os.path.join(tmp, 'quiet.wav')                   # a pass with nothing in it
+                with wave.open(quiet, 'wb') as w:
+                    w.setnchannels(1)
+                    w.setsampwidth(2)
+                    w.setframerate(FS)
+                    w.writeframes(bytes(2 * FS * 3))
+                nothing = cli.main([quiet, '--audio', '48000', '--to', os.path.join(tmp, 'q'), '--start',
+                                    '2026-12-24T18:00:00Z'])
             finally:
                 sys.stdout.close()
                 sys.stdout = stdout
+            self.assertEqual((code, nothing), (0, 3))                     # 3: nothing decoded, a failed pass
             folder = os.path.join(tmp, 'iss', 'sstv')
             descs = [f for f in os.listdir(folder) if f.endswith('.json')]
             self.assertEqual(len(descs), 1)
