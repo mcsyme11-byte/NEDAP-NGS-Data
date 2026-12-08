@@ -2,6 +2,10 @@
 
 # Change log
 
+## December 7, 2026 — NGS: Repo/Files Maintenance chat
+
+- `CLAUDE.md`: a fifth NGS chat, Repo/Files Maintenance.
+
 ## December 7, 2026 — NGS: its own Claude Project
 
 - `CLAUDE.md`: the station's four chats in its own Claude Project, and how handoffs keep them and the NEDAP chats

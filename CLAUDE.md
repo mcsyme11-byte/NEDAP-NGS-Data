@@ -4,11 +4,12 @@
 
 This repository holds the data published by the **NEDAP Ground Station (NGS)**, part of the developer's NASA and ESA
 Data Projects (NEDAP; https://github.com/mcsyme11-byte/NASA-ESA-Data-and-API-Projects). 
-Since Dec 7, 2026 the station has its own Claude Project, **NEDAP Ground Station (NGS)**, with four chats: **NGS
+Since Dec 7, 2026 the station has its own Claude Project, **NEDAP Ground Station (NGS)**, with five chats: **NGS
 General** (plans, budget, orders, emails, documents, coordination), **Build & Install** (the bench build, the mast, the
 wall entry, the shelf, hardware faults), **Station Software** (the mini PC, the project's own decoders, scheduling,
-the camera and radar code) and **Data & Publishing** (this data repository, the NGS page on the site, sources, the
-ISED and licence questions). Each works only on its own part; anything else goes to the owning chat as a handoff.
+the camera and radar code), **Data & Publishing** (this data repository, the NGS page on the site, sources, the
+ISED and licence questions), and **Repo/Files Maintenance** (the checks and upkeep of the NGS repositories and the laptop copy, on the
+developer's instructions; added Dec 7, 2026). Each works only on its own part; anything else goes to the owning chat as a handoff.
 
 **Keeping everyone in step (decided Dec 7, 2026):** handoffs between the NGS chats and the NEDAP project's chats
 go in the NEDAP repository's `docs/handoffs/` (rules in its README, "Keeping NEDAP and NGS in step"); handoffs
