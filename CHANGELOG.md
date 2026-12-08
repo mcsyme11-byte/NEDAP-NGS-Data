@@ -2,6 +2,11 @@
 
 # Change log
 
+## December 8, 2026 — NGS: the false-colour picture is the main GOES picture
+
+- `docs/RETENTION.md`: `full-disk-fc` (bands 2 and 13) is made by the station's decoder since Dec 8, 2026 and is the
+  site's main GOES picture.
+
 ## December 8, 2026 — NGS: the GOES products published
 
 - `docs/RETENTION.md`: the seven full-disk ABI bands GOES HRIT carries (02, 07, 08, 09, 13, 14, 15) and the

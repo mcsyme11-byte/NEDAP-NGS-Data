@@ -43,8 +43,8 @@ a single new commit that holds only the current data. Old pictures leave the rep
 ## GOES products published
 
 Decided Dec 8, 2026 (the developer asked for as many as the limits allow): the full-disk pictures of all seven ABI
-bands that GOES HRIT carries, every 30 minutes (NOAA OSPO, Dec 8, 2026), and the false-colour picture once the station
-makes it.
+bands that GOES HRIT carries, every 30 minutes (NOAA OSPO, Dec 8, 2026), and the false-colour picture (made by the
+station's decoder since Dec 8, 2026), which is the site's main picture.
 
 | Product | ABI band | Shows |
 |---|---|---|
@@ -55,7 +55,7 @@ makes it.
 | `full-disk-ch13` | 13, clean longwave infrared (10.3 µm) | Clouds day and night; the default picture |
 | `full-disk-ch14` | 14, longwave infrared (11.2 µm) | Clouds and cloud-top temperature |
 | `full-disk-ch15` | 15, "dirty" longwave infrared (12.3 µm) | Dust, ash and low-level moisture |
-| `full-disk-fc` | Several bands combined | The false-colour picture; the main picture once made |
+| `full-disk-fc` | 2 and 13 combined | The false-colour picture, the main one: band 2 as red and green, band 13 as blue; high cloud white, low cloud pale yellow, land tan, sea dark, the night side's clouds blue |
 
 **Not published:** the mesoscale pictures (`meso-1-chNN`, `meso-2-chNN`). Their areas are moved by NOAA from day to day,
 and the eight full-disk products already use most of the space.
