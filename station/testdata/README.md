@@ -10,11 +10,13 @@ transmitters they hear) are never shared.
 
 | File | For | Source | Licence | SHA-256 | Checked |
 |---|---|---|---|---|---|
-| (none yet) | | | | | |
+| `modes1.bin` | ADS-B (2 MHz, cu8) | GitHub antirez/dump1090, `testfiles/modes1.bin` | BSD-3-Clause | `3a33e160…60d5fb3094` | Dec 7, 2026 |
+
+`python3 station/testdata/fetch.py` downloads them and checks each checksum (the full checksums are in the
+script). Tests that need a recording are skipped when it is not here.
 
 Candidates found Dec 7, 2026, each to be checked (licence and checksum) before it is added:
 
-- ADS-B: `testfiles/modes1.bin` of the original dump1090 (GitHub antirez/dump1090, BSD-3-Clause).
 - APRS: WA8LMF's TNC Test CD (wa8lmf.net; terms to confirm).
 - GOES: NOAA's sample HRIT/EMWIN `.lrit` files (noaasis.noaa.gov, "Sample Imagery HRIT/EMWIN").
 - SGP4: Vallado's verification files `SGP4-VER.TLE` and `tcppver.out` (distributed with python-sgp4, MIT); a small

@@ -16,12 +16,13 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 | [`upload/`](upload/README.md) | Publishes the station's products to the `data` branch | Dec 7, 2026 |
 | [`common/`](common/README.md) | Shared tools: reading radio samples, basic signal processing | Dec 7, 2026 |
 | [`passes/`](passes/README.md) | Pass prediction: orbital elements from CelesTrak, the project's own SGP4, passes over the station | Dec 7, 2026 |
-| [`testdata/`](testdata/README.md) | The catalogue of test recordings (the recordings themselves are never committed) | Dec 7, 2026 |
+| [`adsb/`](adsb/README.md) | The project's own ADS-B decoder, tested on our own simulated signal and a public recording (nothing published) | Dec 7, 2026 |
+| [`testdata/`](testdata/README.md) | The catalogue of test recordings and their downloader (the recordings are never committed) | Dec 7, 2026 |
 
 ## Still to write, in order
 
 1. The scheduler (in `passes/`), once the chains' settings are decided at the bench build.
-2. The project's own ADS-B decoder, tested on our own simulated signal and public recordings before any hardware.
+2. ADS-B: the hourly statistics once ISED answers; the side-by-side run with readsb at the bench build.
 3. The receiving set-up for each radio (GOES full time; Meteor; the ISS; SatNOGS) with the proven decoders, at the
    bench build; the station's status for `index.json`.
 4. The project's own decoders in the order decided: APRS, SSTV, Meteor LRPT, GOES HRIT; then the meteor radar and

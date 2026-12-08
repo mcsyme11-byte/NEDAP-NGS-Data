@@ -11,3 +11,7 @@ station/config.local.*
 *.wav
 *.iq
 __pycache__/
+# Test recordings are downloaded by station/testdata/fetch.py and never committed (station/testdata/README.md)
+station/testdata/*
+!station/testdata/README.md
+!station/testdata/fetch.py

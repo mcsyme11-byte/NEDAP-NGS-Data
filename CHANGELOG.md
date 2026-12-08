@@ -2,6 +2,19 @@
 
 # Change log
 
+## December 7, 2026 — NGS: the project's own ADS-B decoder
+
+- `station/adsb/`: the first of the project's own decoders: the Mode S message layer (checksum, repair, callsign,
+  altitude, CPR position, velocity), a demodulator for any sample rate from 2 MHz, our own transmitter for tests,
+  a comparison tool for readsb, and the command line. 24 tests, from the book's worked examples, pyModeS (run, never
+  copied), our transmitter and dump1090's sample recording. Reviewed separately: noise could invent aircraft and
+  block edges could lose messages (a second review: exact ties too), so an aircraft must now be confirmed by two exact messages before anything
+  weaker is believed, replies that hide the address in their parity are never accepted, and every block size gives
+  the same result; CPR positions past the poles and on zone boundaries fixed. Nothing it decodes is published
+  (ISED's answer first).
+- `station/testdata/fetch.py` downloads the test recordings and checks their checksums; `.gitignore` keeps every
+  recording out of the repository.
+
 ## December 7, 2026 — NGS: shared tools and pass prediction
 
 - `station/common/`: the shared tools for the station's own decoders (reading radio samples from a file or pipe;
