@@ -2,6 +2,13 @@
 
 # Change log
 
+## December 7, 2026 — NGS: Meteor terms researched
+
+- `docs/SOURCES.md`: the Roshydromet/Roscosmos terms for Meteor pictures researched and recorded ("Meteor terms:
+  research of Dec 7, 2026"). LRPT is a broadcast; Roshydromet's open-data terms require the source to be credited
+  but do not name LRPT; no operator statement on publishing pictures received directly was found, so the terms and
+  the credit line stay "to confirm".
+
 ## December 7, 2026 — NGS: Repo/Files Maintenance chat
 
 - `CLAUDE.md`: a fifth NGS chat, Repo/Files Maintenance.
