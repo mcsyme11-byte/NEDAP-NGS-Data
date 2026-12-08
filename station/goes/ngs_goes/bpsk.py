@@ -47,6 +47,16 @@ def modulate(code_bits, fs, symbol_rate=SYMBOL_RATE, freq_hz=0.0, phase=0.0, tim
     return x.astype(np.complex64)
 
 
+def _turn(cycles):
+    """exp(2j pi cycles) in single precision, the whole turns taken off first in double (so long runs keep their
+    accuracy)."""
+    a = (2 * np.pi * (cycles - np.floor(cycles))).astype(np.float32)
+    out = np.empty(a.size, np.complex64)
+    out.real = np.cos(a)
+    out.imag = np.sin(a)
+    return out
+
+
 def demodulate(x, fs, symbol_rate=SYMBOL_RATE, max_offset_hz=40000.0, offset=False, hint=None, state=None,
                rolloff=ROLLOFF):
     """Complex samples -> one complex sample a symbol, s (1 + 1j), up to a half turn (see the opening comment).
@@ -55,7 +65,7 @@ def demodulate(x, fs, symbol_rate=SYMBOL_RATE, max_offset_hz=40000.0, offset=Fal
     if fs > 4.5 * symbol_rate:
         run, fs = Q.front_end(fs, symbol_rate)
         x = run(x)
-    x = np.asarray(x, dtype=np.complex128)
+    x = np.asarray(x, dtype=np.complex64)       # the per-sample work in single precision (phases and clock in double)
     if not np.all(np.isfinite(x)):
         x = np.where(np.isfinite(x), x, 0)
     R = symbol_rate
@@ -68,23 +78,23 @@ def demodulate(x, fs, symbol_rate=SYMBOL_RATE, max_offset_hz=40000.0, offset=Fal
     f_est, r_est, locked = Q.carrier_track(x, fs, edges, max_offset_hz, hint, power=2)
     if state is not None:
         state.update(f_est=f_est, rate_est=r_est, centres=centres, locked=locked)
-    f_t = np.interp(np.arange(x.size), centres, f_est)
-    x = x * np.exp(-2j * np.pi * np.cumsum(f_t) / fs)
+    idx = np.arange(x.size)
+    f_t = np.interp(idx, centres, f_est)
+    x = x * _turn(-np.cumsum(f_t) / fs)
     # 2. matched filter
-    y = np.convolve(x, Q.rrc_taps(sps, rolloff), mode='same')
+    y = np.convolve(x, Q.rrc_taps(sps, rolloff).astype(np.float32), mode='same')
     n_sym = int(x.size / sps) - 1
     if n_sym < 4 * Q.PHASE_RUN:
         return np.zeros(0, dtype=np.complex128)
     # 3. symbol clock and timing from the envelope, as for QPSK
-    e = np.abs(y) ** 2
-    rate_t = np.interp(np.arange(x.size), centres, Q.symbol_clock(e, fs, R, edges, False))
+    e = y.real * y.real + y.imag * y.imag
+    rate_t = np.interp(idx, centres, Q.symbol_clock(e, fs, R, edges, False))
     theta = np.cumsum(rate_t) / fs
-    cyc = np.exp(-2j * np.pi * theta)
-    tau = np.array([-np.angle(np.sum(e[a:b] * cyc[a:b])) / (2 * np.pi) for a, b in zip(edges[:-1], edges[1:])])
+    tau = -np.angle(np.add.reduceat(e * _turn(-theta), edges[:-1])) / (2 * np.pi)
     tau = np.unwrap(tau * 2 * np.pi) / (2 * np.pi)
-    clock = theta - np.interp(np.arange(x.size), centres, tau)
+    clock = theta - np.interp(idx, centres, tau)
     marks = np.arange(np.ceil(clock[0]), np.floor(clock[-1]))
-    s = Q._interp(y, np.interp(marks, clock, np.arange(x.size, dtype=np.float64)))
+    s = Q._interp(y, np.interp(marks, clock, idx.astype(np.float64))).astype(np.complex128)
     # 4. carrier phase from the square of the symbols, averaged and joined (a half turn is left open)
     nr = max(1, s.size // Q.PHASE_RUN)
     runs = s[:nr * Q.PHASE_RUN].reshape(nr, Q.PHASE_RUN)

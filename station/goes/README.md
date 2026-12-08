@@ -82,8 +82,11 @@ power instead of the square also works (BPSK leaves a tone there too, only weake
 
 ## Next: real time
 
-GOES never stops, so the station must decode at least as fast as it receives. One core here gives about 1 x: the
-demodulator needs about 0.73 s for each second of signal, the frame path about 0.27 s. `ParallelDemodulator` (written
+GOES never stops, so the station must decode at least as fast as it receives. Measured here on Dec 8, 2026 (2.4 MS/s,
+500 frames, one core): the demodulator needs about 0.6 s for each second of signal and the frame path about 0.2 s
+(most of it the C Viterbi), so the whole chain just keeps up on one core. The demodulator does its per-sample work in
+single precision since Dec 8, 2026 (about 16 % faster; the same decisions on 1.85 million symbols as before), keeping
+the phases and the symbol clock in double precision. `ParallelDemodulator` (written
 Dec 8, 2026; every frame, joins exact) moves the demodulator into worker processes; this workspace has only two
 virtual cores, which the main process and one worker share, so it gains nothing here. On the mini PC's four cores,
 two or three workers should give about 2 to 3 x; that is to be measured on the station's own processor. Acquiring the

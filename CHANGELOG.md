@@ -14,6 +14,8 @@
   inputs under the sanitizers); its seven findings in the file layer, the worst that a damaged last line lost a whole
   image, are fixed with tests. The facts used, and what is still to confirm on the station's own stream, are in
   `station/RESEARCH.md`.
+- `station/goes/`: the demodulator's per-sample work in single precision (about 16 % faster, the same decisions);
+  the whole chain now about 0.8 s per second of signal on one core, before the station's extra cores are used.
 - `station/meteor/`: the packet layer takes the insert zone as a setting (2 bytes for Meteor, none for GOES); Meteor
   unchanged.
 
