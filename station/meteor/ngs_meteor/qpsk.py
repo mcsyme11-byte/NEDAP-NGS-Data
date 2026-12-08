@@ -103,27 +103,27 @@ def modulate(code_bits, fs, symbol_rate=SYMBOL_RATE, freq_hz=0.0, phase=0.0, tim
     return x.astype(np.complex64)
 
 
-def _tone(seg, fs4, ok, rates, tt, nfft, freqs, wide):
+def _tone(seg, fs4, ok, rates, tt, nfft, freqs, wide, power=4):
     """The sharpest 4th-power tone over the trial rates: (strength, frequency / 4, rate). Strength is the peak over
     the median of the spectrum across all offsets allowed (noise alone gives about 3 to 5)."""
     best = (-1.0, 0.0, 0.0)
     for r in rates:
-        spec = np.abs(np.fft.fft(seg * np.exp(-1j * np.pi * 4 * r * tt ** 2), nfft))
+        spec = np.abs(np.fft.fft(seg * np.exp(-1j * np.pi * power * r * tt ** 2), nfft))
         k = int(np.flatnonzero(ok)[np.argmax(spec[ok])])
         strength = spec[k] / max(float(np.median(spec[wide])), 1e-30)
         if strength > best[0]:
             a, b, c = spec[k - 1], spec[k], spec[(k + 1) % nfft]          # refine between bins (parabola)
             d = 0.5 * (a - c) / (a - 2 * b + c) if (a - 2 * b + c) != 0 else 0.0
-            best = (strength, (freqs[k] + d * fs4 / nfft) / 4, r)
+            best = (strength, (freqs[k] + d * fs4 / nfft) / power, r)
     return best
 
 
-def _fourth(x, red):
-    s4 = x ** 4
+def _fourth(x, red, power=4):
+    s4 = x ** power
     return s4[:s4.size // red * red].reshape(-1, red).mean(axis=1)
 
 
-def carrier_track(x, fs, edges, max_offset_hz, hint=None):
+def carrier_track(x, fs, edges, max_offset_hz, hint=None, power=4):
     """The carrier frequency at the centre of each block (and its rate of change, and whether it was locked), from the
     4th power. A Doppler shift that changes during a block (up to about 31 Hz a second overhead) smears the 4th-power
     tone over 4 x that change, enough to sink it in noise in a weak signal; so the tone is first "de-chirped" at a
@@ -135,10 +135,12 @@ def carrier_track(x, fs, edges, max_offset_hz, hint=None):
     measures within TRACK_HZ of the prediction, and moves each only part of the way to the measurement (taking the rate
     straight from the last two measurements was unstable in a weak signal). A block whose tone stands out less than
     TRACK_MIN (2 dB gave 5.0, noise at most 3.5) is weak; after LOST_BLOCKS weak blocks in a row the carrier is lost
-    and acquired again. A hint (the previous chunk's frequency and rate, when it was locked) starts tracking at once."""
+    and acquired again. A hint (the previous chunk's frequency and rate, when it was locked) starts tracking at once.
+    power=2 does the same for BPSK, whose square leaves a tone at twice the offset."""
+    P = power
     nb = edges.size - 1
     f_est, rate_est, locked = np.zeros(nb), np.zeros(nb), np.zeros(nb, dtype=bool)
-    red = max(1, int(fs // (10 * max_offset_hz)))                 # x^4 to a lower rate, still above 8 x the offset
+    red = max(1, int(fs // ((2 * P + 2) * max_offset_hz)))       # x^P to a lower rate, still above 2P x the offset
     fs4 = fs / red
     lock = hint is not None
     if lock:
@@ -149,12 +151,12 @@ def carrier_track(x, fs, edges, max_offset_hz, hint=None):
     for i in range(nb):
         if not lock and wait <= 0:
             m = min(nb, i + ACQ_BLOCKS)
-            seg = _fourth(x[edges[i]:edges[m]], red)
+            seg = _fourth(x[edges[i]:edges[m]], red, P)
             tt = (np.arange(seg.size) - seg.size / 2) / fs4
             nfft = 1 << int(np.ceil(np.log2(seg.size * 2)))
             freqs = np.fft.fftfreq(nfft, 1 / fs4)
-            wide = np.abs(freqs) <= 4 * max_offset_hz
-            strength, f0, r0 = _tone(seg, fs4, wide, np.arange(-40.0, 40.1, 2.5), tt, nfft, freqs, wide)
+            wide = np.abs(freqs) <= P * max_offset_hz
+            strength, f0, r0 = _tone(seg, fs4, wide, np.arange(-40.0, 40.1, 2.5), tt, nfft, freqs, wide, P)
             if strength >= ACQ_MIN:
                 # from the middle of those blocks back to the middle of this one
                 f_s = f0 - r0 * ((edges[i] + edges[m]) / 2 - (edges[i] + edges[i + 1]) / 2) / fs
@@ -166,7 +168,7 @@ def carrier_track(x, fs, edges, max_offset_hz, hint=None):
             wait -= 1
             f_est[i], rate_est[i] = f_s, r_s
             continue
-        seg = _fourth(x[edges[i]:edges[i + 1]], red)
+        seg = _fourth(x[edges[i]:edges[i + 1]], red, P)
         tt = (np.arange(seg.size) - seg.size / 2) / fs4
         nfft = 1 << int(np.ceil(np.log2(seg.size * 4)))
         freqs = np.fft.fftfreq(nfft, 1 / fs4)
@@ -175,13 +177,13 @@ def carrier_track(x, fs, edges, max_offset_hz, hint=None):
             f_pred = f_s + r_s * dt
         else:
             dt, f_pred = None, f_s
-        wide = np.abs(freqs) <= 4 * max_offset_hz
-        ok = wide & (np.abs(freqs - 4 * f_pred) <= 4 * TRACK_HZ)
+        wide = np.abs(freqs) <= P * max_offset_hz
+        ok = wide & (np.abs(freqs - P * f_pred) <= P * TRACK_HZ)
         if not ok.any():
             lock = False
             continue
         rates = np.clip(r_s + np.array([-5.0, 0.0, 5.0]), -60, 60)
-        strength, f_m, _ = _tone(seg, fs4, ok, rates, tt, nfft, freqs, wide)
+        strength, f_m, _ = _tone(seg, fs4, ok, rates, tt, nfft, freqs, wide, P)
         err = f_m - f_pred
         f_s = f_pred + TRACK_ALPHA * err
         if dt is not None:
@@ -194,10 +196,13 @@ def carrier_track(x, fs, edges, max_offset_hz, hint=None):
 
 
 def _interp(y, p):
-    p = np.clip(p, 0, y.size - 2)
-    i0 = np.floor(p).astype(np.int64)
-    fr = p - i0
-    return y[i0] * (1 - fr) + y[i0 + 1] * fr
+    """y at fractional positions p: a cubic through the four samples around each (Lagrange), which keeps its accuracy
+    at under 3 samples a symbol, where a straight line between two would not."""
+    p = np.clip(p, 1, y.size - 3)
+    i = np.floor(p).astype(np.int64)
+    t = p - i
+    a, b, c, d = y[i - 1], y[i], y[i + 1], y[i + 2]
+    return (b + t * ((c - a) / 2 + t * ((2 * a - 5 * b + 4 * c - d) / 2 + t * (3 * (b - c) + d - a) / 2)))
 
 
 def _smooth_angle(z, factor):
@@ -208,24 +213,30 @@ def _smooth_angle(z, factor):
 
 
 def symbol_clock(sq, fs, R, edges, offset, max_ppm=400.0):
-    """The symbol rate in each block: QPSK's squared envelope has a line at the rate; offset QPSK's square has two, at
-    the rate either side of twice what is left of the carrier offset, so their spacing is twice the rate. Found in the
-    block's spectrum near +R (and -R), refined between bins, then smoothed over 5 blocks (the clock and its Doppler
-    change slowly)."""
+    """The symbol rate in each block: QPSK's (and BPSK's) squared envelope has a line at the rate; offset QPSK's
+    square has two, at the rate either side of twice what is left of the carrier offset, so their spacing is twice the
+    rate. Each line is found near +R (and -R): the block is shifted so that R sits at 0, averaged down to a low rate
+    (only max_ppm around R is needed), and a small spectrum taken there, refined between bins; then the rates are
+    smoothed over 5 blocks (the clock and its Doppler change slowly)."""
     nb = edges.size - 1
     rates = np.full(nb, R)
+    span = R * max_ppm * 1e-6                              # how far from R the line may be (Hz)
+    red = max(1, int(fs // (8 * span)))                    # averaged down to about 8 x that
+    n_all = np.arange(sq.size)
     for i in range(nb):
-        seg = sq[edges[i]:edges[i + 1]]
-        nfft = 1 << int(np.ceil(np.log2(seg.size * 4)))
-        spec = np.abs(np.fft.fft(seg, nfft))
-        freqs = np.fft.fftfreq(nfft, 1 / fs)
+        a, b = edges[i], edges[i + 1]
 
         def peak(centre):
-            ok = np.flatnonzero(np.abs(freqs - centre) <= R * max_ppm * 1e-6 + 4 * fs / nfft)
+            seg = sq[a:b] * np.exp(-2j * np.pi * centre * n_all[a:b] / fs)
+            seg = seg[:seg.size // red * red].reshape(-1, red).mean(axis=1)
+            nfft = 1 << int(np.ceil(np.log2(seg.size * 4)))
+            spec = np.abs(np.fft.fft(seg, nfft))
+            freqs = np.fft.fftfreq(nfft, red / fs)
+            ok = np.flatnonzero(np.abs(freqs) <= span + 4 * fs / red / nfft)
             k = int(ok[np.argmax(spec[ok])])
-            a, b, c = spec[k - 1], spec[k], spec[(k + 1) % nfft]
-            d = 0.5 * (a - c) / (a - 2 * b + c) if (a - 2 * b + c) != 0 else 0.0
-            return freqs[k] + d * fs / nfft
+            p, q, r = spec[k - 1], spec[k], spec[(k + 1) % nfft]
+            d = 0.5 * (p - r) / (p - 2 * q + r) if (p - 2 * q + r) != 0 else 0.0
+            return centre + freqs[k] + d * fs / red / nfft
         rates[i] = (peak(R) - peak(-R)) / 2 if offset else peak(R)
     if nb >= 3:
         k = min(5, nb if nb % 2 else nb - 1)
@@ -345,9 +356,11 @@ class Demodulator:
     OVERLAP_S = 1.0
     MATCH = 4000
 
-    def __init__(self, fs, symbol_rate=SYMBOL_RATE, offset=True, shift_hz=0.0):
+    def __init__(self, fs, symbol_rate=SYMBOL_RATE, offset=True, shift_hz=0.0, demod=None, per_symbol=2):
         self.front, fs = front_end(fs, symbol_rate, shift_hz)
         self.fs, self.rate, self.offset = fs, symbol_rate, offset
+        self.demod = demod or demodulate                # another demodulator (GOES's BPSK) may be given
+        self.per_symbol = per_symbol                    # samples it gives out a symbol
         self.chunk = int(self.CHUNK_S * fs)
         self.overlap = int(self.OVERLAP_S * fs)
         self.buf = np.zeros(0, dtype=np.complex64)
@@ -370,7 +383,7 @@ class Demodulator:
 
     def _chunk(self, x, last):
         state = {}
-        z = demodulate(x, self.fs, self.rate, offset=self.offset, hint=self.hint, state=state)
+        z = self.demod(x, self.fs, self.rate, offset=self.offset, hint=self.hint, state=state)
         self.stats['chunks'] += 1
         # the next chunk starts self.chunk samples on: what this one measured there is its hint
         if not last and state['f_est'].size and state['locked'][-1]:
@@ -380,7 +393,7 @@ class Demodulator:
                          float(np.interp(at, state['centres'], state['rate_est'])))
         elif not last:
             self.hint = None                           # not locked at the end: the next chunk acquires afresh
-        half_overlap = int((self.overlap / 2) / self.fs * self.rate * 2)        # in samples (two a symbol)
+        half_overlap = int((self.overlap / 2) / self.fs * self.rate * self.per_symbol)      # in samples given out
         stop = z.size if last else z.size - half_overlap   # the next chunk starts again here
         if self.tail is None or not np.all(np.isfinite(self.tail)) or not np.any(self.tail):
             start = 0 if self.tail is None else half_overlap         # nothing to match (silence): join by time

@@ -132,19 +132,18 @@ def _poly_eval(p, x):
 
 def syndromes(cw):
     """The 32 syndromes S_j = c(beta^(112 + j)), j = 0 ... 31, of a conventional-basis codeword (bytes, first =
-    highest power). All zero for a valid codeword."""
+    highest power). All zero for a valid codeword. All 32 at once: each non-zero byte's log, plus its power of x times
+    each root's log, looked up and XORed together."""
     c = np.frombuffer(bytes(cw), dtype=np.uint8).astype(np.int64)
-    nz = c != 0
-    powers = np.arange(N - 1, -1, -1)[nz]             # the power of x each byte multiplies
-    logs = LOG[c[nz]]
-    out = []
-    for j in range(2 * E):
-        e = (logs + powers * STEP * (FCR + j)) % 255
-        s = 0
-        for v in EXP[e]:
-            s ^= int(v)
-        out.append(s)
-    return out
+    nz = np.flatnonzero(c)
+    if nz.size == 0:
+        return [0] * (2 * E)
+    e = (LOG[c[nz]][:, None] + _ROOT_POWERS[nz]) % 255          # n x 32
+    return [int(v) for v in np.bitwise_xor.reduce(EXP[e], axis=0)]
+
+
+# for byte k (power N - 1 - k) and root j: the log of (beta^(112 + j))^(N - 1 - k)
+_ROOT_POWERS = (np.arange(N - 1, -1, -1)[:, None] * STEP * (FCR + np.arange(2 * E))[None, :]) % 255
 
 
 def decode_conventional(cw):

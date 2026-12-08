@@ -2,6 +2,15 @@
 
 # Change log
 
+## December 8, 2026 — NGS: GOES HRIT decoder started
+
+- `station/goes/`: the BPSK demodulator for GOES HRIT, feeding the frame path written for Meteor (NRZ-M, G2 not
+  inverted, the dual basis, as found in goestools and NOAA's pages); bit error rates as theory says, every frame at
+  Es/N0 1.5 dB; 4 tests. About 0.9 x real time on one core: parallel demodulation on the station's four cores is next,
+  then the file layer, Rice decompression and the full-disk pictures.
+- `station/meteor/`: a cubic between samples (for GOES's 2.6 samples a symbol), the carrier tracker for either power,
+  a faster symbol-clock measurement; `station/ccsds/`: Reed-Solomon syndromes all at once (faster). All tests as before.
+
 ## December 8, 2026 — NGS: the project's own Meteor-M LRPT decoder
 
 - `station/meteor/`: the fourth of the project's own decoders, from a recording of a pass to its pictures in the

@@ -173,13 +173,9 @@ class TestReceiver(unittest.TestCase):
             start = int(k * d.chunk * step) + (1 if k % 2 else 0)            # every other chunk one sample along
             state.update(f_est=np.zeros(1), rate_est=np.zeros(1), centres=np.zeros(1), locked=np.ones(1, bool))
             return stream[start:start + int(x.size * step)] * (1j ** k)      # and a quarter turn more each time
-        real = Q.demodulate
-        Q.demodulate = fake
-        try:
-            x = np.zeros(int(3.5 * d.chunk), np.complex64)
-            out = np.concatenate([d.process(x), d.flush()])
-        finally:
-            Q.demodulate = real
+        d.demod = fake
+        x = np.zeros(int(3.5 * d.chunk), np.complex64)
+        out = np.concatenate([d.process(x), d.flush()])
         self.assertGreater(len(calls), 2)
         self.assertEqual(d.stats['joins_failed'], 0)
         lag = int(np.argmax(np.abs(np.correlate(stream[:5000], out[:1000]))))
