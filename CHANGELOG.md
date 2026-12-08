@@ -15,6 +15,16 @@
 - `docs/FORMAT.md`: the GOES product names fixed (`full-disk-chNN`, `full-disk-fc`); the example uses `full-disk-ch13`.
 - `dev/check_data.py`: refuses a GOES product that is not published, with a self-test case.
 
+## December 8, 2026 — NGS: the scheduler
+
+- `station/passes/`: the schedule (`schedule.py`): chains (one kind of recording on one radio) and announced events,
+  conflicts settled by rule (priority, then the higher pass, then the earlier; the loser shortened to its longest free
+  stretch or dropped, the reason kept), written as a schedule file with no position in it. The runner (`runner.py`)
+  starts and stops each recording's command and then its decoder, one folder per recording with what happened.
+  `python3 -m ngs_passes schedule` and `run`. The commands are set at the bench build; `config.example.toml` shows
+  the settings, commented out until then. 12 tests (real commands on a simulated clock, real orbital elements over
+  Greenwich); 19 parts broken on purpose.
+
 ## December 8, 2026 — NGS: the GOES products published (Data & Publishing's handoff of Dec 8)
 
 - `station/goes/`: by default the decoder writes the eight products published (`full-disk-fc` and the seven

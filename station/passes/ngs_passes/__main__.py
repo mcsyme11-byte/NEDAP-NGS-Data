@@ -3,16 +3,26 @@
 
   python3 -m ngs_passes fetch --config ../config.local.toml          download the elements that are due
   python3 -m ngs_passes list  --config ../config.local.toml [--hours 24] [--min-elevation 15]
+  python3 -m ngs_passes schedule --config ../config.local.toml [--hours 24]    plan, write and show the schedule
+  python3 -m ngs_passes run --config ../config.local.toml                      keep to it, day and night
+
+The schedule's chains and events are the [[schedule.chain]] and [[schedule.event]] tables of the settings
+(config.example.toml shows them); schedule.py has the rules, runner.py how recordings are run.
 
 The station's position is read from the [station] table of the settings file kept on the station only; it is
 never printed. Times are UTC.
 """
 import argparse
+import signal
 import sys
+import time
 import tomllib
 from datetime import datetime, timedelta, timezone
 
-from . import celestrak, frames, passes, sgp4
+from . import celestrak, frames, passes, runner, schedule, sgp4
+
+PLAN_EVERY = timedelta(hours=1)
+LOOK_BACK = timedelta(minutes=30)       # passes already under way are planned too (after a restart)
 
 
 def load_settings(path):
@@ -27,9 +37,75 @@ def load_settings(path):
     }
 
 
+def make_plan(raw, cache, station, now, hours, warn=lambda m: print(m, file=sys.stderr)):
+    """The schedule for the next `hours`, from the cached elements."""
+    chains, events = schedule.chains_from_settings(raw)
+    lowest = {}
+    for c in chains:
+        for n in c.frequencies:
+            lowest[n] = min(lowest.get(n, 90.0), c.min_elevation)
+    found = {}
+    for norad, min_el in lowest.items():
+        el = cache.load(norad)
+        if el is None:
+            warn(f'{norad}: no elements yet; run fetch first')
+            continue
+        age = (now - el.epoch).total_seconds() / 86400
+        if age > 7:
+            warn(f'{norad}: elements are {age:.0f} days old; predictions may be minutes off')
+        try:
+            found[norad] = passes.find_passes(sgp4.Satellite(el), station, now - LOOK_BACK, now + timedelta(hours=hours),
+                                              min_el)
+        except (sgp4.DeepSpaceError, sgp4.PropagationError) as e:
+            warn(f'{norad}: {e}')
+    return chains, schedule.plan(chains, schedule.candidates(chains, events, found))
+
+
+def _station(s):
+    st = s['station']
+    if not st:
+        return None
+    return frames.Station(float(st['lat']), float(st['lon']), float(st.get('height_m', 0.0)))
+
+
+def run(raw, s, cache, station, hours):
+    """Keeps to the schedule until stopped (SIGTERM or Ctrl-C), planning again every hour."""
+    sched = raw.get('schedule', {})
+    path = sched.get('file', '~/ngs/schedule.json')
+    chains, _ = schedule.chains_from_settings(raw)
+    r = runner.Runner(chains, sched.get('recordings', '~/ngs/recordings'))
+    stopping = []
+    signal.signal(signal.SIGTERM, lambda *a: stopping.append(1))
+    next_plan = None
+    try:
+        while not stopping:
+            now = datetime.now(timezone.utc)
+            if next_plan is None or now >= next_plan:
+                if sched.get('fetch', True):
+                    try:
+                        for note in celestrak.update(s['satellites'], cache):
+                            print(note, flush=True)
+                    except Exception as e:                  # the network is no reason to stop recording
+                        print(f'fetch: {e}', file=sys.stderr, flush=True)
+                try:
+                    chains, p = make_plan(raw, cache, station, now, hours)
+                    schedule.write(path, p, now)
+                    r.load(p.recordings)
+                except (OSError, ValueError) as e:
+                    print(f'plan: {e}', file=sys.stderr, flush=True)
+                next_plan = now + PLAN_EVERY
+            due = r.tick(now)
+            wake = min([t for t in (due, next_plan) if t is not None])
+            time.sleep(min(30.0, max(0.5, (wake - datetime.now(timezone.utc)).total_seconds())))
+    except KeyboardInterrupt:
+        pass
+    r.stop_all(datetime.now(timezone.utc))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='ngs_passes', description='NGS pass prediction.')
-    ap.add_argument('command', choices=['fetch', 'list'])
+    ap.add_argument('command', choices=['fetch', 'list', 'schedule', 'run'])
     ap.add_argument('--config', required=True, help='the station settings, e.g. ../config.local.toml')
     ap.add_argument('--hours', type=float, default=24.0)
     ap.add_argument('--min-elevation', type=float)
@@ -42,12 +118,29 @@ def main(argv=None):
             print(note)
         return 0
 
-    st = s['station']
-    if not st:
+    station = _station(s)
+    if station is None:
         print('the settings have no [station] table (lat, lon, height_m)', file=sys.stderr)
         return 2
-    station = frames.Station(float(st['lat']), float(st['lon']), float(st.get('height_m', 0.0)))
     now = datetime.now(timezone.utc).replace(microsecond=0)
+    if a.command in ('schedule', 'run'):
+        with open(a.config, 'rb') as f:
+            raw = tomllib.load(f)
+        try:
+            schedule.chains_from_settings(raw)
+        except (KeyError, ValueError) as e:
+            print(f'the [schedule] settings: {e}', file=sys.stderr)
+            return 2
+        if a.command == 'run':
+            return run(raw, s, cache, station, a.hours)
+        _, p = make_plan(raw, cache, station, now, a.hours)
+        schedule.write(raw.get('schedule', {}).get('file', '~/ngs/schedule.json'), p, now)
+        for r in p.recordings:
+            print(f'{r.start:%Y-%m-%d %H:%M:%S}  {r.end:%H:%M:%S}  {r.radio:8} {r.chain:10} max {r.max_elevation:4.1f}°  '
+                  f'{r.satellite}' + (f'  ({r.note})' if r.note else ''))
+        for r, why in p.dropped:
+            print(f'not recorded: {r.start:%Y-%m-%d %H:%M}  {r.satellite} ({r.chain}): {why}')
+        return 0
     end = now + timedelta(hours=a.hours)
     min_el = s['min_elevation'] if a.min_elevation is None else a.min_elevation
     found = []

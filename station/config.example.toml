@@ -23,3 +23,35 @@ min_elevation = 10               # degrees; each chain may set its own once the 
 
 # The station's position goes in a [station] table (lat, lon in degrees; height_m) in config.local.toml only,
 # never in this file or anywhere else in the repository (docs/PRIVACY.md).
+
+# The schedule (station/passes/README.md, "The schedule"): which radio records which pass. The record and decode
+# commands are set at the bench build, once each radio's settings are tested; until then the chains stay commented
+# out. Placeholders in commands: {frequency_hz} {seconds} {output} {start} {satellite} {norad} {mode} {chain} {radio}.
+[schedule]
+file = "~/ngs/schedule.json"     # the schedule the runner keeps to (no position in it)
+recordings = "~/ngs/recordings"  # one folder per recording: recording.json, record.log, decode.log
+fetch = true                     # the runner fetches orbital elements itself (CelesTrak's rules kept)
+
+# [[schedule.chain]]
+# name = "meteor"
+# radio = "radio2"                 # one recording per radio at a time
+# frequencies = { 57166 = 137.9e6, 59051 = 137.9e6 }   # NORAD number = Hz; check each before use (docs/SOURCES.md)
+# min_elevation = 20
+# margin_s = 30                    # start before the rise, stop after the set
+# min_record_s = 240               # a shorter recording is not made
+# record = "rtl_sdr -d {radio} -f {frequency_hz} -s 1024000 -n ... {output}/pass.cu8"     # set at the bench build
+# decode = "python3 -m ngs_meteor {output}/pass.cu8 --rate 1024000 --format cu8 --start {start} --to ~/ngs/inbox"
+#
+# [[schedule.chain]]
+# name = "iss-sstv"                # only inside the announced ARISS events below
+# radio = "radio3"
+# frequencies = { 25544 = 145.8e6 }
+# priority = 1                     # goes before the packet listening on the same radio
+# events_only = true
+#
+# [[schedule.event]]               # kept by hand from each ARISS announcement
+# chain = "iss-sstv"
+# start = 2026-12-20T10:00:00Z
+# end = 2026-12-22T18:00:00Z
+# frequency_hz = 145.8e6           # 0 or left out: the chain's own
+# mode = "PD120"

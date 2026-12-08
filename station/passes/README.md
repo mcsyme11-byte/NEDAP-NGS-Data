@@ -18,6 +18,8 @@ them those three are skipped.
 | `ngs_passes/frames.py` | From the orbit position to the direction from the station: sidereal time (IAU-82), Earth-fixed coordinates, azimuth, elevation, range and range rate (for Doppler) |
 | `ngs_passes/passes.py` | The passes above a minimum elevation: rise, highest point and set, found to 0.1 s |
 | `ngs_passes/celestrak.py` | Downloads elements following CelesTrak's usage policy: each satellite at most once every 2 hours; any answer other than 200 stops downloading (30 minutes after a server error; until a person checks after anything else); a failure never loses the last good elements |
+| `ngs_passes/schedule.py` | The schedule: which radio records which pass, by the rules below; the schedule file; the `[schedule]` settings |
+| `ngs_passes/runner.py` | Keeps to the schedule: starts each recording's command, stops it, then starts its decode command in the background |
 | `ngs_passes/__main__.py` | The command line, below |
 
 ## How it was checked (Dec 7, 2026)
@@ -40,6 +42,8 @@ Run from `station/passes`, with the station's settings file (`station/config.loc
 ```
 python3 -m ngs_passes fetch --config ../config.local.toml
 python3 -m ngs_passes list  --config ../config.local.toml --hours 24 --min-elevation 15
+python3 -m ngs_passes schedule --config ../config.local.toml --hours 24     plan, write and show the schedule
+python3 -m ngs_passes run --config ../config.local.toml                     keep to it, day and night
 ```
 
 The settings it reads are in `station/config.example.toml` (`[passes]`) and the station's position in a
@@ -47,7 +51,40 @@ The settings it reads are in `station/config.example.toml` (`[passes]`) and the 
 **The `list` output stays on the station:** times to the second with directions are enough to work out where the
 station is, so it is never pasted into a published log, issue, page or handoff.
 
-## Still to write
+## The schedule (written Dec 8, 2026)
 
-- The scheduler: from the passes of every chain, a schedule the receiving programs follow, with conflicts settled by
-  rule. It waits until the chains' own settings are decided at the bench build, since those may change.
+A **chain** is one kind of recording on one radio (`[[schedule.chain]]` in the settings; `config.example.toml`
+shows them): its satellites and their frequencies, its minimum elevation, a margin before the rise and after the set,
+the shortest recording worth making, a priority, and the commands that record and then decode. An **event** is an
+announced period (an ARISS SSTV event, `[[schedule.event]]`, kept by hand) inside which an `events_only` chain records.
+
+The rules, each radio recording one thing at a time:
+
+1. the higher priority goes first (SSTV during an event before the packet listening on the same radio);
+2. then the higher pass (a stronger, longer signal);
+3. then the earlier one.
+
+Each pass, in that order, gets the longest stretch of its window (rise to set, widened by the margin, cut to the
+event) that nothing already planned on its radio uses; if that is shorter than the chain's shortest recording, it is
+dropped and the reason kept. Example: Meteor-M N2-3 at 30° from 12:00 to 12:12 and N2-4 at 70° from 12:08 to 12:20 on
+one radio: N2-4 is recorded whole, N2-3 from 12:00 to 12:08 ("shortened: the radio is busy with N2-4").
+
+`run` plans again every hour (fetching elements when due), starts each recording when its time comes and stops it at
+the end (SIGTERM, then SIGKILL after 10 s), then starts its decode command in the background so the radio is free.
+Each recording gets a folder, `<recordings>/<chain>/<start>-<satellite>/`, with `recording.json` (as planned, then
+what happened, exit codes included), `record.log` and `decode.log`. Commands are split into words before their
+placeholders are filled in, and no shell is used unless a chain asks for one (`sh -c '...'`). After a restart, a
+recording already under way starts at once if enough of it is left, with `{seconds}` the time left.
+
+The record and decode commands are set at the bench build, once each radio is tested; until then the chains in the
+settings stay commented out. **The schedule file and the recording folders stay on the station**, like the `list`
+output: pass times to the second with their elevations, over several passes, could narrow down where it is.
+
+Checked (Dec 8, 2026; `tests/test_schedule.py`, 12 tests): the rules on made-up passes (the higher pass whole and the
+other shortened or dropped, the longer free stretch kept, margins, minimum elevations, separate radios, events and
+priority); the file (read back the same; no position words in it); the settings (unknown placeholders, stray braces,
+two chains of one name and events of no chain refused); the runner with real commands and a simulated clock
+(placeholders filled, one word per folder, stopped and decoded, exit codes kept, not started twice, a restart in the
+middle of a pass, a command that cannot start, one that ignores SIGTERM and is killed); and a day of Meteor-M N2-4
+passes over Greenwich from real elements. 19 parts were broken on purpose; each is caught, but one that cannot change
+a result (windows that only touch treated as overlapping).

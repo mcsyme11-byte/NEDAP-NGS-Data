@@ -15,7 +15,7 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 |---|---|---|
 | [`upload/`](upload/README.md) | Publishes the station's products to the `data` branch | Dec 7, 2026 |
 | [`common/`](common/README.md) | Shared tools: reading radio samples, basic signal processing, an FM receiver | Dec 7, 2026 |
-| [`passes/`](passes/README.md) | Pass prediction: orbital elements from CelesTrak, the project's own SGP4, passes over the station | Dec 7, 2026 |
+| [`passes/`](passes/README.md) | Pass prediction: orbital elements from CelesTrak, the project's own SGP4, passes over the station; the schedule and its runner (Dec 8, 2026) | Dec 7, 2026 |
 | [`adsb/`](adsb/README.md) | The project's own ADS-B decoder, tested on our own simulated signal and a public recording (nothing published) | Dec 7, 2026 |
 | [`aprs/`](aprs/README.md) | The project's own APRS decoder for the ISS packet radio (only daily counts are published) | Dec 7, 2026 |
 | [`ccsds/`](ccsds/README.md) | CCSDS channel coding shared by the Meteor and GOES decoders: Viterbi, sync, derandomizing, Reed-Solomon | Dec 7, 2026 |
@@ -26,7 +26,8 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 
 ## Still to write, in order
 
-1. The scheduler (in `passes/`), once the chains' settings are decided at the bench build.
+1. The scheduler's record and decode commands for each radio (the scheduler itself is written, Dec 8, 2026), once
+   each radio's settings are tested at the bench build; then the service that keeps `ngs_passes run` going.
 2. ADS-B: the hourly statistics once ISED answers; the side-by-side run with readsb at the bench build.
 3. The receiving set-up for each radio (GOES full time; Meteor; the ISS; SatNOGS) with the proven decoders, at the
    bench build; the station's status for `index.json`.
