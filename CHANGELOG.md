@@ -2,6 +2,12 @@
 
 # Change log
 
+## December 7, 2026 — NGS: Meteor terms read at the source
+
+- `docs/SOURCES.md`: Roshydromet's open-data page and SRC Planeta's site read directly. The open-data terms (credit
+  the source) cover only Roshydromet's administrative data sets; SRC Planeta's site states no terms for its data or
+  pictures. The Meteor credit stays "to confirm" until SRC Planeta answers or the developer decides.
+
 ## December 7, 2026 — NGS: Meteor terms researched
 
 - `docs/SOURCES.md`: the Roshydromet/Roscosmos terms for Meteor pictures researched and recorded ("Meteor terms:
