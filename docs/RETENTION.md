@@ -33,12 +33,38 @@ a single new commit that holds only the current data. Old pictures leave the rep
 
 | Data | Kept on the `data` branch |
 |---|---|
-| GOES full-Earth pictures | The last 24 hours at the site's display size, and one picture per day for the last 7 days |
+| GOES full-Earth pictures | For each published product: the last 24 hours at the site's display size, and one picture per day for the last 7 days |
 | Meteor pictures | The last 7 days of passes |
 | ISS SSTV pictures | The last ARISS event, plus the last 7 days |
 | ISS packet counts | The last 8 weeks (numbers only) |
 | SatNOGS | No copies: links to the observations on the SatNOGS network |
 | Station status | The current state only |
+
+## GOES products published
+
+Decided Dec 8, 2026 (the developer asked for as many as the limits allow): the full-disk pictures of all seven ABI
+bands that GOES HRIT carries, every 30 minutes (NOAA OSPO, Dec 8, 2026), and the false-colour picture once the station
+makes it.
+
+| Product | ABI band | Shows |
+|---|---|---|
+| `full-disk-ch02` | 2, red visible (0.64 µm) | The sharpest picture, by day only; the night side is dark |
+| `full-disk-ch07` | 7, shortwave infrared (3.9 µm) | Fog, low cloud and fires |
+| `full-disk-ch08` | 8, upper-level water vapour (6.2 µm) | Moisture and jet streams high in the atmosphere |
+| `full-disk-ch09` | 9, mid-level water vapour (6.9 µm) | Moisture in the middle of the atmosphere |
+| `full-disk-ch13` | 13, clean longwave infrared (10.3 µm) | Clouds day and night; the default picture |
+| `full-disk-ch14` | 14, longwave infrared (11.2 µm) | Clouds and cloud-top temperature |
+| `full-disk-ch15` | 15, "dirty" longwave infrared (12.3 µm) | Dust, ash and low-level moisture |
+| `full-disk-fc` | Several bands combined | The false-colour picture; the main picture once made |
+
+**Not published:** the mesoscale pictures (`meso-1-chNN`, `meso-2-chNN`). Their areas are moved by NOAA from day to day,
+and the eight full-disk products already use most of the space.
+
+**Space (estimate, Dec 8, 2026).** Each product keeps up to 48 pictures from the last 24 hours plus 6 daily pictures,
+about 54 files of roughly 0.3–0.45 MB at 1808 px: about 20 MB per product and about 160 MB for all eight, leaving
+room under the 290 MB the upload keeps for Meteor passes (about 60–70 MB for 7 days) and SSTV. The estimate is
+replaced with measured sizes after the first week of uploads; if the total nears the limit, the oldest pictures are
+removed first, and the developer decides whether to drop a product or shorten its window.
 
 **Size limits** (checked by `dev/check_data.py`): at most 5 MB per file and 300 MB for the whole `data` branch. When a
 limit would be passed, the oldest pictures are removed first.

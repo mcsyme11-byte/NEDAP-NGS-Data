@@ -2,6 +2,14 @@
 
 # Change log
 
+## December 8, 2026 — NGS: the GOES products published
+
+- `docs/RETENTION.md`: the seven full-disk ABI bands GOES HRIT carries (02, 07, 08, 09, 13, 14, 15) and the
+  false-colour picture once made are published, each with its own window; mesoscale pictures are not (decided
+  Dec 8, 2026, with the space estimate).
+- `docs/FORMAT.md`: the GOES product names fixed (`full-disk-chNN`, `full-disk-fc`); the example uses `full-disk-ch13`.
+- `dev/check_data.py`: refuses a GOES product that is not published, with a self-test case.
+
 ## December 8, 2026 — NGS: GOES HRIT, from frames to pictures
 
 - `station/goes/`: the rest of the GOES HRIT decoder after the demodulator. The file layer (packets from each virtual

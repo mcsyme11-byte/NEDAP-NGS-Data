@@ -35,6 +35,9 @@ BAD_KEYS = re.compile(r'^(lat|lng|lon|long|latitude|longitude|alt|altitude|eleva
 HOUR = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}$')
 DAY = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 FULL = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
+# The GOES products published (decided Dec 8, 2026, docs/RETENTION.md): the seven full-disk ABI bands that HRIT
+# carries, and the false-colour picture once the station makes it. Mesoscale sectors are not published.
+GOES_PRODUCT = re.compile(r'^full-disk-(ch(02|07|08|09|13|14|15)|fc)$')
 
 
 def jpeg_problem(b):
@@ -114,6 +117,8 @@ def check_index(root, problems, listed):
     for pic in (idx.get('goes') or {}).get('pictures', []):
         if not FULL.match(str(pic.get('time', ''))):
             problems.append(f'index.json: GOES picture time {pic.get("time")!r} must be UTC like 2026-12-20T17:30:00Z')
+        if not GOES_PRODUCT.match(str(pic.get('product', ''))):
+            problems.append(f'index.json: GOES product {pic.get("product")!r} is not one published (docs/RETENTION.md)')
         listed.add(pic.get('file'))
     for ps in (idx.get('meteor') or {}).get('passes', []):
         if not HOUR.match(str(ps.get('hour', ''))):
@@ -174,7 +179,8 @@ def self_test():
     jpg_ok = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xda\x00\x02\xff\xd9'
     jpg_exif = b'\xff\xd8\xff\xe1\x00\x08Exif\x00\x00\xff\xda\x00\x02\xff\xd9'
     good = {'schema': 1, 'station': 'NEDAP Ground Station (NGS)', 'updated': '2026-12-20T17:45:00Z',
-            'goes': {'satellite': 'GOES-18', 'pictures': [{'time': '2026-12-20T17:30:00Z', 'file': 'goes/a.jpg'}]},
+            'goes': {'satellite': 'GOES-18', 'pictures': [{'time': '2026-12-20T17:30:00Z', 'product': 'full-disk-ch13',
+                                                        'file': 'goes/a.jpg'}]},
             'meteor': {'passes': [{'hour': '2026-12-20T16', 'pictures': []}]},
             'iss': {'aprs_weeks': [{'week_start': '2026-12-14', 'packets': 3}], 'sstv': []}}
     cases = [
@@ -185,6 +191,8 @@ def self_test():
          {'goes/a.jpg': jpg_ok}, 1),
         ('satdump product', good, {'goes/a.jpg': jpg_ok, 'meteor/product.cbor': b'x'}, 1),
         ('unlisted picture', good, {'goes/a.jpg': jpg_ok, 'goes/b.jpg': jpg_ok}, 1),
+        ('mesoscale product', dict(good, goes={'satellite': 'GOES-18', 'pictures': [
+            {'time': '2026-12-20T17:30:00Z', 'product': 'meso-1-ch13', 'file': 'goes/a.jpg'}]}), {'goes/a.jpg': jpg_ok}, 1),
     ]
     failed = 0
     for name, idx, files, want in cases:

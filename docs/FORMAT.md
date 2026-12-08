@@ -33,7 +33,7 @@ iss/sstv/    SSTV pictures:       iss/sstv/<YYYYMMDD>-<event>-<n>.jpg
   "goes": {
     "satellite": "GOES-18",
     "pictures": [
-      { "time": "2026-12-20T17:30:00Z", "product": "full-disk-fc", "file": "goes/20261220T1730Z-full-disk-fc.jpg",
+      { "time": "2026-12-20T17:30:00Z", "product": "full-disk-ch13", "file": "goes/20261220T1730Z-full-disk-ch13.jpg",
         "width": 1808, "height": 1808, "bytes": 412345 }
     ]
   },
@@ -58,8 +58,12 @@ iss/sstv/    SSTV pictures:       iss/sstv/<YYYYMMDD>-<event>-<n>.jpg
 }
 ```
 
-The values above are made-up examples; the product names follow the receiving software and are fixed when the station
-is built.
+The values above are made-up examples. Product names follow the receiving software.
+
+**GOES product names** (fixed Dec 8, 2026): `full-disk-chNN`, where `NN` is the two-digit ABI band, and `full-disk-fc`
+for the false-colour picture. The station's decoder also names mesoscale pictures `meso-1-chNN` and `meso-2-chNN`;
+those are not published. Which products are published is set in `docs/RETENTION.md`, and `dev/check_data.py` refuses
+any other.
 
 | Field | Rule |
 |---|---|
