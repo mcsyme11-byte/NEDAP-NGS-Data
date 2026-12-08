@@ -138,6 +138,26 @@ CC BY-NC-SA 4.0: we learn from it and cite it, and copy nothing from it into the
   decoder did, and the whole chain is measured against real time on the station's processor; (3) the file layer (LRIT
   and HRIT headers, CGMS 03; NOAA's own header types); (4) Rice decompression (CCSDS 121.0), in C; (5) the full-disk
   pictures from their segments, and the products the site publishes.
+- Done Dec 8, 2026: step (1), and the parallel demodulator for step (2) (`station/goes/`).
+- Found Dec 8, 2026 for steps (3) and (4) (NOAA, "LRIT Mission Specific Data", the copy goestools links; goestools'
+  header definitions, BSD-2, for facts only; all **to confirm** on a real stream):
+  - GOES VCDUs have **no insert zone**: 6-byte header, the M_PDU header (first-header pointer, 11 bits; 2047 = no
+    header), then 884 bytes of packets (Meteor: a 2-byte insert zone and 882). Fill VCDUs are virtual channel 63.
+  - Each packet's data ends with a 2-byte CRC: x^16 + x^12 + x^5 + 1, started at all ones for each packet, over the
+    data only. Sequence flags: 1 first, 0 middle, 2 last, 3 a whole file in one packet. NOAA's note says the
+    packet length counts the CRC in one place and not in another: to check on a real stream.
+  - A file's first packet starts with a 10-byte transport header: a 16-bit counter, then the file's length in bits
+    (64 bits, before decompression).
+  - Rice compression (image files only, when the image structure header's compression field is 1) is applied to
+    each packet's data on its own, before the packets are joined; its parameters are in header type 131: flags
+    (default 49), pixels per block (default 16), scan lines per packet (default 1). 49 is read here as the SZIP
+    options "nearest-neighbour preprocessing, most significant byte first, the k = 13 option" (**to confirm**).
+  - Header types: 0 primary (16 bytes: type, length, file type, total header length, data length in bits),
+    1 image structure (9: bits per pixel, columns, lines, compression), 2 navigation, 3 data function,
+    4 annotation, 5 time stamp, 6 ancillary text, 7 key, 128 segment identification (image id, segment number,
+    start column and line, maximum segment, column and line), 129 NOAA LRIT header (product id, sub-id, parameter,
+    NOAA compression), 130 header structure record, 131 Rice, 132 DCS file name.
+  - Test oracle for Rice: libaec (BSD-2) run beside ours, if it can be installed; otherwise NOAA's sample files.
 
 ### Later: the meteor radar and the sky camera
 
