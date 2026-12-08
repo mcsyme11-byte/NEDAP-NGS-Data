@@ -19,7 +19,10 @@ rtl_sdr -f 1694100000 -s 2400000 - | python3 -m ngs_goes - --rate 2400000 --form
 ```
 
 A source of `-` reads the radio's samples from a pipe for as long as they come, each picture written as soon as its
-last segment is in. (The radio, its gain and the service that keeps this running are set at the bench build.)
+last segment is in. `systemd/ngs-goes.service` runs it around the clock from the GOES radio; its radio serial and gain
+are set at the bench build. While SatDump is the decoder that publishes (the side-by-side run), the service writes our
+pictures to a comparison folder, not the inbox, or both would publish; it moves to the inbox only when the developer
+approves the switch.
 
 Products are named `full-disk-chNN`, `meso-1-chNN` and `meso-2-chNN` (NN the ABI band; HRIT carries bands 2, 7, 8,
 9, 13, 14 and 15 over the full disk every 30 minutes, and bands 2, 7 and 13 in the mesoscale sectors), and

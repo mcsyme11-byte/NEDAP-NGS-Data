@@ -99,4 +99,5 @@ The samples are read as they come (`cu8`, as `rtl_sdr` writes them, or `--format
 `msu-mr-6`) and `rgb-221` (channel 2 as red and green, channel 1 as blue) when both are there; then `pass.json`
 (`start`, `satellite`, `products`), written last through a temporary name. `--start` is required (without a zone it is
 taken as UTC). `--frames FILE` also keeps every corrected VCDU, for `python3 -m ngs_meteor.compare FILE satdump.cadu`.
-`--qpsk` reads plain QPSK.
+`--qpsk` reads plain QPSK. It exits with 0 when it writes pictures and 3 when it decodes nothing, so the scheduler
+(`station/passes/`) can count the pass as failed.

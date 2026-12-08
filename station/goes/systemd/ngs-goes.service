@@ -1,0 +1,26 @@
+# NEDAP Ground Station (NGS) · station/goes/systemd/ngs-goes.service · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# The project's own GOES HRIT decoder on the GOES radio, around the clock (station/goes/README.md).
+#
+# Set at the bench build, then installed:
+#   - SERIAL: the GOES radio's serial (rtl_eeprom -s, set once), and GAIN, as tested;
+#   - while SatDump is the decoder that publishes (the side-by-side run), our pictures go to a comparison folder, NOT
+#     the upload inbox, or both would publish; --frames keeps our corrected frames to compare with SatDump's. Only when
+#     the developer approves the switch does --to become the inbox (/home/ngs/ngs/inbox) and SatDump's service stop.
+#   sudo cp systemd/ngs-goes.service /etc/systemd/system/ && sudo systemctl enable --now ngs-goes
+#   journalctl -u ngs-goes -n 50
+[Unit]
+Description=NGS GOES HRIT decoder (the project's own)
+After=network-online.target
+
+[Service]
+Type=simple
+User=ngs
+WorkingDirectory=/home/ngs/NEDAP-NGS-Data/station/goes
+ExecStart=/bin/sh -c 'rtl_sdr -d SERIAL -f 1694100000 -s 2400000 -g GAIN - | /usr/bin/python3 -m ngs_goes - --rate 2400000 --format cu8 --workers 3 --to /home/ngs/ngs/compare/goes'
+# if the radio stops, the decoder sees the end of its input and exits; both are started again
+Restart=always
+RestartSec=20
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

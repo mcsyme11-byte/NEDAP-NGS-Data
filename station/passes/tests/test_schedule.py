@@ -188,7 +188,7 @@ class RunnerTest(unittest.TestCase):
             self.assertTrue(wait_for(os.path.join(folder, 'rec.txt')))
             with open(os.path.join(folder, 'rec.txt')) as f:
                 self.assertEqual(f.read(), '137900000 600 meteor-m2-3-test x')   # placeholders filled in
-            self.assertIsNone(r.tick(rec.end))                                 # stopped (it was still running)
+            self.assertEqual(r.tick(rec.end), rec.end + timedelta(hours=1))     # stopped; due: the decode's limit
             self.assertTrue(wait_for(os.path.join(folder, 'decoded.txt')))
             for _ in range(200):
                 r.tick(rec.end + timedelta(seconds=1))
@@ -252,6 +252,209 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(runner.command('rec -o {output}/a.wav -f {frequency_hz}',
                                         {'output': '/tmp/x y', 'frequency_hz': '1'}),
                          ['rec', '-o', '/tmp/x y/a.wav', '-f', '1'])
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    try:                                                   # a zombie (ended, not yet collected) counts as gone
+        with open(f'/proc/{pid}/stat') as f:
+            return f.read().split(')')[-1].split()[0] != 'Z'
+    except OSError:
+        return False
+
+
+class ReviewTest(unittest.TestCase):
+    """The cases found by the independent review of Dec 8, 2026."""
+
+    def test_a_deleted_folder_or_full_disk_does_not_stop_the_runner(self):
+        import shutil
+        c = chain_writing()
+        with tempfile.TemporaryDirectory() as d:
+            inbox = os.path.join(d, 'inbox')
+            r = runner.Runner([c], os.path.join(d, 'rec'), log=lambda m: None, inbox=inbox)
+            rec = rec_for(c, T)
+            later = rec_for(c, T + timedelta(minutes=30), name='Next one')
+            r.load([rec, later])
+            r.tick(T)
+            shutil.rmtree(os.path.join(d, 'rec'))                   # the folder gone mid-pass
+            r.tick(rec.end)                                         # no exception
+            self.assertEqual(r.active, [])
+            self.assertEqual(len(os.listdir(os.path.join(inbox, 'failed'))), 1)   # reported as a failed pass
+            r.tick(later.start)                                     # the next pass still goes ahead
+            self.assertEqual(len(r.active), 1)
+            r.stop_all(later.start + timedelta(minutes=1))
+
+    def test_a_child_left_by_the_record_command_is_stopped(self):
+        c = S.Chain('meteor', 'radio2', {57166: 1e8}, margin_s=0, min_record_s=0,
+                    record="sh -c 'sleep 300 & echo $! > {output}/child; exit 0'")
+        with tempfile.TemporaryDirectory() as d:
+            r = runner.Runner([c], d, log=lambda m: None)
+            rec = rec_for(c, T)
+            r.load([rec])
+            r.tick(T)
+            path = os.path.join(d, 'meteor', '20261220T120000Z-meteor-m2-3-test', 'child')
+            self.assertTrue(wait_for(path))
+            time.sleep(0.2)
+            with open(path) as f:
+                child = int(f.read())
+            self.assertTrue(alive(child))
+            r.tick(T + timedelta(minutes=1))                        # the command has ended: stopped, group and all
+            for _ in range(100):
+                if not alive(child):
+                    break
+                time.sleep(0.05)
+            self.assertFalse(alive(child))
+
+    def test_times_are_utc(self):
+        raw = tomllib.loads('[[schedule.chain]]\nname = "s"\nradio = "r"\nfrequencies = { 25544 = 145.8e6 }\n'
+                            'events_only = true\n[[schedule.event]]\nchain = "s"\nstart = 2026-12-20T05:05:00-07:00\n'
+                            'end = 2026-12-20T06:00:00-07:00\n')
+        _, events = S.chains_from_settings(raw)
+        self.assertEqual(events[0].start, datetime(2026, 12, 20, 12, 5, tzinfo=timezone.utc))
+        self.assertEqual(events[0].start.utcoffset(), timedelta(0))
+        c = chain_writing()
+        r = runner.Runner([c], '/tmp', log=lambda m: None)
+        local = rec_for(c, datetime(2026, 12, 20, 5, 5, tzinfo=timezone(timedelta(hours=-7))))
+        self.assertEqual(r._values(local, '/x', 60)['start'], '20261220T120500Z')
+
+    def test_a_process_that_will_not_die_is_left_behind_not_waited_for(self):
+        class Stuck:
+            pid = None
+            def poll(self):
+                return None
+            def send_signal(self, sig):
+                pass
+        saved = runner.STOP_GRACE_S, runner.KILL_WAIT_S
+        runner.STOP_GRACE_S, runner.KILL_WAIT_S = 0.2, 0.2
+        try:
+            c = S.Chain('meteor', 'radio2', {57166: 1e8}, margin_s=0, min_record_s=0, record='x {output}')
+            with tempfile.TemporaryDirectory() as d:
+                r = runner.Runner([c], d, popen=lambda *a, **k: Stuck(), log=lambda m: None)
+                rec = rec_for(c, T)
+                r.load([rec])
+                r.tick(T)
+                t = time.time()
+                r.tick(rec.end)
+                self.assertLess(time.time() - t, 3)
+                self.assertEqual((len(r.active), len(r.stuck)), (0, 1))
+        finally:
+            runner.STOP_GRACE_S, runner.KILL_WAIT_S = saved
+
+    def test_placeholders_are_plain_names_only(self):
+        for bad in ('x {mode[0]}', 'x {output.foo}', 'x {seconds!r}', 'x {norad:>8}', "x 'unclosed {output}",
+                    'x {', 'x {where}'):
+            with self.assertRaises(ValueError, msg=bad):
+                S.check_command(bad, 'test')
+        S.check_command("sh -c 'rtl_fm -f {frequency_hz} > {output}/a.wav'", 'test')
+
+    def test_both_parts_of_a_pass_split_by_two_events_are_recorded(self):
+        sstv = S.Chain('iss-sstv', 'radio3', {25544: 145.8e6}, margin_s=0, min_record_s=60, events_only=True,
+                       record=chain_writing().record)
+        found = {25544: [pas(25544, 'ISS', 0, 10, 50.0)]}
+        evs = [S.Event('iss-sstv', T - timedelta(hours=1), T + timedelta(minutes=3)),
+               S.Event('iss-sstv', T + timedelta(minutes=5), T + timedelta(hours=1))]
+        p = S.plan([sstv], S.candidates([sstv], evs, found))
+        self.assertEqual([(x.start, x.end) for x in p.recordings],
+                         [(T, T + timedelta(minutes=3)), (T + timedelta(minutes=5), T + timedelta(minutes=10))])
+        with tempfile.TemporaryDirectory() as d:
+            r = runner.Runner([sstv], d, log=lambda m: None)
+            r.load(p.recordings)
+            r.tick(T)
+            p2 = S.plan([sstv], S.candidates([sstv], evs, found))          # the hourly plan, after the first began
+            r.load(p2.recordings)
+            self.assertEqual([x.start for x in r.pending], [T + timedelta(minutes=5)])
+            r.stop_all(T + timedelta(minutes=1))
+
+    def test_the_stretch_holding_more_of_the_pass_wins_over_a_longer_one(self):
+        """A low pass with long margins between two higher ones: the free stretch with more of the pass itself is
+        kept, not the longer one made mostly of margin."""
+        high = S.Chain('a', 'radio2', {59051: 1e8}, margin_s=0, min_record_s=0, priority=1)
+        low = S.Chain('b', 'radio2', {57166: 1e8}, margin_s=300, min_record_s=60)
+        found = {59051: [pas(59051, 'Before', -10, 8, 60.0), pas(59051, 'Inside', 5.5, 1.5, 60.0)],
+                 57166: [pas(57166, 'Low', 0, 10, 30.0)]}       # free: 11:58-12:05:30 (5.5 min of the pass), 12:07-12:15 (3)
+        p = S.plan([high, low], S.candidates([high, low], [], found))
+        got = [(x.start, x.end) for x in p.recordings if x.satellite == 'Low']
+        self.assertEqual(got, [(T - timedelta(minutes=2), T + timedelta(minutes=5, seconds=30))])
+
+    def test_an_unexpected_error_in_one_recording_does_not_stop_the_runner(self):
+        c = chain_writing(decode=False)
+        calls = []
+
+        def popen(*a, **k):
+            calls.append(1)
+            raise RuntimeError('something nobody expected')
+        with tempfile.TemporaryDirectory() as d:
+            logs = []
+            r = runner.Runner([c], d, popen=popen, log=logs.append)
+            r.load([rec_for(c, T), rec_for(c, T + timedelta(minutes=20), name='Next')])
+            r.tick(T)                                                   # no exception
+            r.tick(T + timedelta(minutes=20))
+            self.assertEqual(len(calls), 2)                             # the next one was still tried
+            self.assertTrue(any('unexpected error' in m for m in logs))
+
+    def test_no_recording_made_only_of_the_margin(self):
+        high = S.Chain('a', 'radio2', {59051: 1e8}, margin_s=0, priority=1)
+        low = S.Chain('b', 'radio2', {57166: 1e8}, margin_s=300, min_record_s=60)
+        found = {59051: [pas(59051, 'High', 0, 10, 80.0)], 57166: [pas(57166, 'Low', 0, 10, 30.0)]}
+        p = S.plan([high, low], S.candidates([high, low], [], found))
+        self.assertEqual([x.satellite for x in p.recordings], ['High'])           # Low would be only its margins
+        self.assertEqual([x[0].satellite for x in p.dropped], ['Low'])
+
+    def test_a_pass_whose_predicted_times_moved_is_not_recorded_again(self):
+        c = chain_writing(decode=False)
+        with tempfile.TemporaryDirectory() as d:
+            r = runner.Runner([c], d, log=lambda m: None)
+            rec = rec_for(c, T)
+            r.load([rec])
+            r.tick(T)
+            r.stop_all(T + timedelta(minutes=2))                    # it ended early
+            r.stopping = False
+            moved = rec_for(c, T + timedelta(seconds=1))              # the next plan: the rise a second later
+            r.load([moved])
+            self.assertEqual(r.pending, [])
+
+    def test_a_decode_that_never_ends_is_stopped_and_reported(self):
+        c = S.Chain('meteor', 'radio2', {57166: 1e8}, margin_s=0, min_record_s=0, decode_timeout_s=60,
+                    record=f'{PY} -c "import time; time.sleep(60)"', decode=f'{PY} -c "import time; time.sleep(600)"')
+        saved = runner.STOP_GRACE_S
+        runner.STOP_GRACE_S = 0.5
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                inbox = os.path.join(d, 'inbox')
+                r = runner.Runner([c], os.path.join(d, 'rec'), log=lambda m: None, inbox=inbox)
+                rec = rec_for(c, T)
+                r.load([rec])
+                r.tick(T)
+                r.tick(rec.end)
+                self.assertEqual(len(r.decoding), 1)
+                r.tick(rec.end + timedelta(seconds=61))
+                self.assertEqual(r.decoding, [])
+                with open(os.path.join(inbox, 'failed', os.listdir(os.path.join(inbox, 'failed'))[0])) as f:
+                    self.assertEqual(json.load(f), {'time': '2026-12-20T12:00:00Z'})
+        finally:
+            runner.STOP_GRACE_S = saved
+
+    def test_nothing_decoded_is_a_failed_pass(self):
+        c = S.Chain('meteor', 'radio2', {57166: 1e8}, margin_s=0, min_record_s=0,
+                    record=f'{PY} -c "import time; time.sleep(60)"', decode=f'{PY} -c "raise SystemExit(3)"')
+        with tempfile.TemporaryDirectory() as d:
+            inbox = os.path.join(d, 'inbox')
+            logs = []
+            r = runner.Runner([c], os.path.join(d, 'rec'), log=logs.append, inbox=inbox)
+            rec = rec_for(c, T)
+            r.load([rec])
+            r.tick(T)
+            r.tick(rec.end)
+            for _ in range(200):
+                r.tick(rec.end + timedelta(seconds=5))
+                if not r.decoding:
+                    break
+                time.sleep(0.05)
+            self.assertEqual(len(os.listdir(os.path.join(inbox, 'failed'))), 1)
+            self.assertTrue(any('nothing decoded' in m for m in logs))
 
 
 class RealOrbitTest(unittest.TestCase):

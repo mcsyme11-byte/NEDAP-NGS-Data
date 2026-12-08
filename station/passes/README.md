@@ -64,27 +64,45 @@ The rules, each radio recording one thing at a time:
 2. then the higher pass (a stronger, longer signal);
 3. then the earlier one.
 
-Each pass, in that order, gets the longest stretch of its window (rise to set, widened by the margin, cut to the
-event) that nothing already planned on its radio uses; if that is shorter than the chain's shortest recording, it is
-dropped and the reason kept. Example: Meteor-M N2-3 at 30° from 12:00 to 12:12 and N2-4 at 70° from 12:08 to 12:20 on
+Each pass, in that order, gets the stretch of its window (rise to set, widened by the margin, cut to the event) that
+nothing already planned on its radio uses and that holds the most of the pass itself; if that holds less of the pass
+(rise to set, not the margins) than the chain's shortest recording, it is dropped and the reason kept. Example: Meteor-M N2-3 at 30° from 12:00 to 12:12 and N2-4 at 70° from 12:08 to 12:20 on
 one radio: N2-4 is recorded whole, N2-3 from 12:00 to 12:08 ("shortened: the radio is busy with N2-4").
 
 `run` plans again every hour (fetching elements when due), starts each recording when its time comes and stops it at
-the end (SIGTERM, then SIGKILL after 10 s), then starts its decode command in the background so the radio is free.
+the end, then starts its decode command in the background so the radio is free. Each command runs in a process group
+of its own, and the whole group is stopped (SIGTERM, then SIGKILL after 10 s), so nothing it started can keep the
+radio; a process that will not die even then is noted and left, never waited for. A decode still running after the
+chain's `decode_timeout_s` (default an hour) is stopped the same way. All times, in commands and folder names too, are
+UTC, whatever zone an event was written in.
 Each recording gets a folder, `<recordings>/<chain>/<start>-<satellite>/`, with `recording.json` (as planned, then
 what happened, exit codes included), `record.log` and `decode.log`. Commands are split into words before their
 placeholders are filled in, and no shell is used unless a chain asks for one (`sh -c '...'`). After a restart, a
-recording already under way starts at once if enough of it is left, with `{seconds}` the time left.
+recording already under way starts at once if enough of it is left, with `{seconds}` the time left. A pass is never
+recorded twice: a new plan's recording is left out if one of the same chain and satellite already made or under way
+overlaps it in time, however its predicted times moved.
+
+Nothing that goes wrong with one recording (a full disk, a deleted folder, a command that cannot start or that fails)
+stops the runner: it is printed (`journalctl -u ngs-schedule`), noted in `recording.json` where it can be, and the
+next recording goes ahead; stopping the service stops every recording under way within a second or two. A failed pass
+(the recording or its decode failed, or the decoder found nothing: exit 3) is reported to the upload's inbox
+(`<inbox>/failed/`, the `inbox` setting), which counts it in the station's status; `report_failed = false` in
+`[schedule]` turns that off. `systemd/ngs-schedule.service` keeps `run` going (installed at the bench build).
 
 The record and decode commands are set at the bench build, once each radio is tested; until then the chains in the
 settings stay commented out. **The schedule file and the recording folders stay on the station**, like the `list`
 output: pass times to the second with their elevations, over several passes, could narrow down where it is.
 
-Checked (Dec 8, 2026; `tests/test_schedule.py`, 12 tests): the rules on made-up passes (the higher pass whole and the
+Checked (Dec 8, 2026; `tests/test_schedule.py`, 22 tests): the rules on made-up passes (the higher pass whole and the
 other shortened or dropped, the longer free stretch kept, margins, minimum elevations, separate radios, events and
 priority); the file (read back the same; no position words in it); the settings (unknown placeholders, stray braces,
 two chains of one name and events of no chain refused); the runner with real commands and a simulated clock
 (placeholders filled, one word per folder, stopped and decoded, exit codes kept, not started twice, a restart in the
 middle of a pass, a command that cannot start, one that ignores SIGTERM and is killed); and a day of Meteor-M N2-4
-passes over Greenwich from real elements. 19 parts were broken on purpose; each is caught, but one that cannot change
-a result (windows that only touch treated as overlapping).
+passes over Greenwich from real elements. An independent review (Dec 8, 2026) found ten defects, all fixed, each with
+a test: a file error (a full disk, a deleted folder) could stop the runner with recordings left running; a command's
+child process outlived its stop; an event written with a time zone gave local times labelled UTC; a process that
+would not die could hang the runner; planning followed the wall clock; placeholders such as `{mode[0]}` or an
+unclosed quote passed the settings check; the second part of a pass split by two events was lost; a recording could
+be made only of a pass's margin; a pass whose predicted times moved could be recorded again; and a decode had no time
+limit. The parts were then broken on purpose again (see the change log for the count).

@@ -69,18 +69,22 @@ def _station(s):
 
 
 def run(raw, s, cache, station, hours):
-    """Keeps to the schedule until stopped (SIGTERM or Ctrl-C), planning again every hour."""
+    """Keeps to the schedule until stopped (SIGTERM or Ctrl-C), planning again every hour. Nothing in one step stops
+    the loop: errors are printed and the next step goes ahead; on stopping, every recording under way is stopped."""
     sched = raw.get('schedule', {})
     path = sched.get('file', '~/ngs/schedule.json')
     chains, _ = schedule.chains_from_settings(raw)
-    r = runner.Runner(chains, sched.get('recordings', '~/ngs/recordings'))
+    inbox = raw.get('inbox') if sched.get('report_failed', True) else None
+    r = runner.Runner(chains, sched.get('recordings', '~/ngs/recordings'),
+                      log=lambda m: print(m, flush=True), inbox=inbox)
     stopping = []
     signal.signal(signal.SIGTERM, lambda *a: stopping.append(1))
-    next_plan = None
+    next_plan = None                                   # on the monotonic clock: a clock step cannot delay a plan
     try:
         while not stopping:
             now = datetime.now(timezone.utc)
-            if next_plan is None or now >= next_plan:
+            if next_plan is None or time.monotonic() >= next_plan:
+                next_plan = time.monotonic() + PLAN_EVERY.total_seconds()
                 if sched.get('fetch', True):
                     try:
                         for note in celestrak.update(s['satellites'], cache):
@@ -89,17 +93,24 @@ def run(raw, s, cache, station, hours):
                         print(f'fetch: {e}', file=sys.stderr, flush=True)
                 try:
                     chains, p = make_plan(raw, cache, station, now, hours)
+                    r.load(p.recordings)                   # taken first: a full disk cannot stop the plan
                     schedule.write(path, p, now)
-                    r.load(p.recordings)
-                except (OSError, ValueError) as e:
-                    print(f'plan: {e}', file=sys.stderr, flush=True)
-                next_plan = now + PLAN_EVERY
-            due = r.tick(now)
-            wake = min([t for t in (due, next_plan) if t is not None])
-            time.sleep(min(30.0, max(0.5, (wake - datetime.now(timezone.utc)).total_seconds())))
+                except Exception as e:
+                    print(f'plan: {e!r}', file=sys.stderr, flush=True)
+            try:
+                due = r.tick(now)
+            except Exception as e:                          # tick guards each recording; this is the last net
+                print(f'tick: {e!r}', file=sys.stderr, flush=True)
+                due = None
+            wait = 30.0 if due is None else (due - datetime.now(timezone.utc)).total_seconds()
+            wait = min(wait, next_plan - time.monotonic(), 30.0)
+            t_end = time.monotonic() + max(0.2, wait)
+            while not stopping and time.monotonic() < t_end:    # wakes within a second of a stop
+                time.sleep(min(1.0, max(0.0, t_end - time.monotonic())))
     except KeyboardInterrupt:
         pass
-    r.stop_all(datetime.now(timezone.utc))
+    finally:
+        r.stop_all(datetime.now(timezone.utc))
     return 0
 
 

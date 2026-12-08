@@ -23,6 +23,8 @@ settings, where the position is, never leave the station anyway).
 import json
 import os
 import re
+import shlex
+import string
 import tempfile
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -34,13 +36,26 @@ def slug(text):
     return re.sub(r'[^a-z0-9]+', '-', str(text).lower()).strip('-') or 'satellite'
 
 
+def utc(t):
+    """A datetime in UTC (a naive one is taken as UTC)."""
+    return t.replace(tzinfo=timezone.utc) if t.tzinfo is None else t.astimezone(timezone.utc)
+
+
 def check_command(template, what):
-    """Refuses a command template with a placeholder that is not one of PLACEHOLDERS (or bad braces)."""
+    """Refuses a command template that shlex cannot split, or with any placeholder but the plain names in
+    PLACEHOLDERS: no attribute or index (`{output.x}`, `{mode[0]}`), no conversion or format (`{seconds!r}`,
+    `{norad:>8}`), no stray brace."""
+    allowed = ', '.join('{' + k + '}' for k in PLACEHOLDERS)
     try:
-        template.format(**{k: 'x' for k in PLACEHOLDERS})
-    except (KeyError, IndexError, ValueError) as e:
-        raise ValueError(f'{what}: {template!r} has an unknown placeholder or a stray brace ({e}); '
-                         f'allowed: {", ".join("{" + k + "}" for k in PLACEHOLDERS)}') from None
+        words = shlex.split(template)
+        for w in words:
+            for _, name, spec, conv in string.Formatter().parse(w):
+                if name is None:
+                    continue
+                if name not in PLACEHOLDERS or spec or conv:
+                    raise ValueError(f'{{{name}{"!" + conv if conv else ""}{":" + spec if spec else ""}}}')
+    except ValueError as e:
+        raise ValueError(f'{what}: {template!r}: {e}; allowed placeholders, as plain names: {allowed}') from None
 
 
 @dataclass(frozen=True)
@@ -50,11 +65,12 @@ class Chain:
     frequencies: dict              # NORAD number -> frequency in Hz (the satellites this chain records)
     min_elevation: float = 15.0    # degrees
     margin_s: float = 30.0         # recording starts this long before the rise and ends this long after the set
-    min_record_s: float = 240.0    # a shorter recording is not made
+    min_record_s: float = 240.0    # a recording holding less of the pass itself (rise to set) is not made
     priority: int = 0              # higher goes first (rule 1)
     events_only: bool = False      # True: records only inside its events (ARISS SSTV)
     record: str = ''               # command templates (runner.py), set at the bench build
     decode: str = ''
+    decode_timeout_s: float = 3600.0   # a decode still running this long after the pass is stopped
 
     def __post_init__(self):
         if not self.name or not self.radio:
@@ -64,8 +80,8 @@ class Chain:
         for k, v in self.frequencies.items():
             if not isinstance(k, int) or not 0 < float(v) < 1e11:
                 raise ValueError(f'chain {self.name}: bad satellite or frequency {k!r}: {v!r}')
-        if self.margin_s < 0 or self.min_record_s < 0:
-            raise ValueError(f'chain {self.name}: negative margin or shortest recording')
+        if self.margin_s < 0 or self.min_record_s < 0 or not self.decode_timeout_s > 0:
+            raise ValueError(f'chain {self.name}: negative margin or shortest recording, or no decode time')
         check_command(self.record, f'chain {self.name} record')
         check_command(self.decode, f'chain {self.name} decode')
 
@@ -79,6 +95,8 @@ class Event:
     mode: str = ''                 # e.g. PD120 (passed to the commands)
 
     def __post_init__(self):
+        object.__setattr__(self, 'start', utc(self.start))
+        object.__setattr__(self, 'end', utc(self.end))
         if self.end <= self.start:
             raise ValueError(f'event of {self.chain}: it ends before it starts')
 
@@ -109,8 +127,9 @@ class Plan:
     dropped: list = field(default_factory=list)      # (Recording as it would have been, reason)
 
 
-def _free(window, busy):
-    """The longest part of window (start, end) that overlaps nothing in busy (a list of (start, end))."""
+def _free(window, busy, core=None):
+    """The part of window (start, end) that overlaps nothing in busy (a list of (start, end)) and holds the most of
+    core (the pass itself), then the longest; None if nothing is free."""
     pieces = [window]
     for b0, b1 in busy:
         nxt = []
@@ -125,7 +144,12 @@ def _free(window, busy):
         pieces = nxt
     if not pieces:
         return None
-    return max(pieces, key=lambda p: (p[1] - p[0], -p[0].timestamp()))
+    core = core or window
+    return max(pieces, key=lambda p: (_overlap(p, core), p[1] - p[0], -p[0].timestamp()))
+
+
+def _overlap(a, b):
+    return max(0.0, (min(a[1], b[1]) - max(a[0], b[0])).total_seconds())
 
 
 def candidates(chains, events, passes_by_norad):
@@ -158,11 +182,12 @@ def plan(chains, cands):
     for r in order:
         c = by_name[r.chain]
         taken = busy.setdefault(r.radio, [])
-        got = _free((r.start, r.end), [(k.start, k.end) for k in taken])
-        if got is None or (got[1] - got[0]).total_seconds() < c.min_record_s:
+        core = (max(r.rise, r.start), min(r.set, r.end))         # the pass itself (cut to an event)
+        got = _free((r.start, r.end), [(k.start, k.end) for k in taken], core)
+        if got is None or _overlap(got, core) < c.min_record_s:
             who = [k for k in taken if k.start < r.end and k.end > r.start]
             why = ('the radio is busy with ' + ', '.join(f'{k.satellite} ({k.chain})' for k in who)) if who \
-                else 'shorter than the shortest recording'
+                else 'less of the pass than the shortest recording'
             dropped.append((r, why))
             continue
         if got != (r.start, r.end):
@@ -239,7 +264,7 @@ def chains_from_settings(raw):
             min_elevation=float(c.get('min_elevation', 15.0)), margin_s=float(c.get('margin_s', 30.0)),
             min_record_s=float(c.get('min_record_s', 240.0)), priority=int(c.get('priority', 0)),
             events_only=bool(c.get('events_only', False)), record=str(c.get('record', '')),
-            decode=str(c.get('decode', ''))))
+            decode=str(c.get('decode', '')), decode_timeout_s=float(c.get('decode_timeout_s', 3600.0))))
     names = [c.name for c in chains]
     if len(set(names)) != len(names):
         raise ValueError('two chains have the same name')
@@ -248,8 +273,6 @@ def chains_from_settings(raw):
         t0, t1 = e['start'], e['end']
         t0 = t0 if isinstance(t0, datetime) else _from_zulu(str(t0))
         t1 = t1 if isinstance(t1, datetime) else _from_zulu(str(t1))
-        t0 = t0 if t0.tzinfo else t0.replace(tzinfo=timezone.utc)
-        t1 = t1 if t1.tzinfo else t1.replace(tzinfo=timezone.utc)
         if e['chain'] not in names:
             raise ValueError(f"event for an unknown chain {e['chain']!r}")
         events.append(Event(str(e['chain']), t0, t1, float(e.get('frequency_hz', 0.0)), str(e.get('mode', ''))))

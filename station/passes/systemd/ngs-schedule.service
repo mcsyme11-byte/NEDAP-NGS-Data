@@ -1,0 +1,24 @@
+# NEDAP Ground Station (NGS) · station/passes/systemd/ngs-schedule.service · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# Keeps to the schedule day and night (station/passes/README.md, "The schedule"): plans every hour, starts and stops
+# each recording, then its decoder. With no [[schedule.chain]] in the settings it only plans. Installed at the bench
+# build, once the chains' commands are set and tested:
+#   sudo cp systemd/ngs-schedule.service /etc/systemd/system/ && sudo systemctl enable --now ngs-schedule
+#   journalctl -u ngs-schedule -n 50
+[Unit]
+Description=NGS schedule (pass recordings and their decoders)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=ngs
+WorkingDirectory=/home/ngs/NEDAP-NGS-Data/station/passes
+ExecStart=/usr/bin/python3 -m ngs_passes run --config /home/ngs/NEDAP-NGS-Data/station/config.local.toml
+# SIGTERM stops the recordings under way cleanly (each gets SIGTERM, then SIGKILL after 10 s)
+KillMode=mixed
+TimeoutStopSec=60
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

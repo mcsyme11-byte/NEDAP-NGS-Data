@@ -15,6 +15,20 @@
 - `docs/FORMAT.md`: the GOES product names fixed (`full-disk-chNN`, `full-disk-fc`); the example uses `full-disk-ch13`.
 - `dev/check_data.py`: refuses a GOES product that is not published, with a self-test case.
 
+## December 8, 2026 — NGS: the scheduler reviewed, and its services
+
+- `station/passes/`: an independent review of the scheduler found ten defects; all are fixed, each with a test (24
+  scheduler tests). The worst: a full disk or deleted folder could stop the runner and leave recordings holding the
+  radio (now each recording's trouble is noted and the next goes ahead), and a recording command's child process
+  outlived its stop (now its whole process group is stopped). Also: times always UTC; a process that will not die is
+  left, never waited for; planning on the monotonic clock; strict placeholders; both parts of a pass split by two
+  events kept; no recording made only of margins; no pass recorded twice when its predicted times move; a time limit
+  on decodes; the service stops within a second or two. Failed passes are reported to the upload's inbox for the
+  station's status. 18 parts broken on purpose again, each caught (after four new test cases).
+- Service files for the bench build: `station/passes/systemd/ngs-schedule.service` (the runner) and
+  `station/goes/systemd/ngs-goes.service` (our GOES decoder on its radio, writing to a comparison folder, not the
+  inbox, until the developer approves the switch from SatDump).
+
 ## December 8, 2026 — NGS: the scheduler
 
 - `station/meteor/`, `station/sstv/`: the decoders exit with 3 when they decode nothing (0 when they write pictures),

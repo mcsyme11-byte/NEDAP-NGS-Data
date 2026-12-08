@@ -83,7 +83,8 @@ Each picture is written to `<inbox>/iss/sstv/` as a PNG, then its description (`
 temporary name and flushed to the disk first, so a description that exists always describes a complete picture.
 `--start` (required) is the recording's start time: without a zone it is taken as UTC; with one, it is converted. A
 picture's time, in its file name, and its date are those of its VIS start bit (0.61 s after the header's first tone),
-in UTC. `--event` sets the event name (default `ARISS SSTV`). Without `--to`,
+in UTC. `--event` sets the event name (default `ARISS SSTV`). It exits with 0 when it writes a picture and 3 when it
+finds none, so the scheduler (`station/passes/`) can count the pass as failed. Without `--to`,
 pictures are written to the current folder. A WAV file must be 16-bit; its first channel and its own sample rate are
 used. The picture, too, is written through a temporary name, so decoding a recording again never leaves a
 description over a half-written picture.

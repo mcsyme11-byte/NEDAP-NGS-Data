@@ -31,6 +31,7 @@ min_elevation = 10               # degrees; each chain may set its own once the 
 file = "~/ngs/schedule.json"     # the schedule the runner keeps to (no position in it)
 recordings = "~/ngs/recordings"  # one folder per recording: recording.json, record.log, decode.log
 fetch = true                     # the runner fetches orbital elements itself (CelesTrak's rules kept)
+report_failed = true             # a failed pass is reported to <inbox>/failed/ for the station's status
 
 # [[schedule.chain]]
 # name = "meteor"
@@ -38,7 +39,8 @@ fetch = true                     # the runner fetches orbital elements itself (C
 # frequencies = { 57166 = 137.9e6, 59051 = 137.9e6 }   # NORAD number = Hz; check each before use (docs/SOURCES.md)
 # min_elevation = 20
 # margin_s = 30                    # start before the rise, stop after the set
-# min_record_s = 240               # a shorter recording is not made
+# min_record_s = 240               # a recording holding less of the pass itself is not made
+# decode_timeout_s = 3600          # a decode still running this long is stopped (and the pass counted as failed)
 # record = "rtl_sdr -d {radio} -f {frequency_hz} -s 1024000 -n ... {output}/pass.cu8"     # set at the bench build
 # decode = "python3 -m ngs_meteor {output}/pass.cu8 --rate 1024000 --format cu8 --start {start} --to ~/ngs/inbox"
 #
