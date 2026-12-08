@@ -2,6 +2,18 @@
 
 # Change log
 
+## December 7, 2026 — NGS: the project's own APRS decoder
+
+- `station/aprs/`: the second of the project's own decoders, for the ISS packet radio: the AX.25 frame layer (check
+  sequence, bit stuffing, NRZI, a strict address check), a Bell 202 demodulator with five slicers and clock
+  recovery, our own transmitter for tests, a comparison tool for Dire Wolf, and the command line, which keeps the
+  day's count in the upload's inbox. Only that count is ever published. 22 tests, from the CRC catalogue, ISO 3309,
+  the AX.25 2.2 rules and our transmitter; real recordings and Dire Wolf wait for the station. Reviewed separately:
+  a quick real repeat was counted once, a `--start` time with a zone gave the wrong day, a damaged count file
+  stopped the decoder or was overwritten, and an endless frame could fill memory; all fixed with tests.
+- `station/common/`: an FM demodulator and a narrowband FM receiver (with room for the ISS's Doppler shift), with
+  tests.
+
 ## December 7, 2026 — NGS: station tests on Python 3.13; Meteor credit and SatNOGS link decided
 
 - `.github/workflows/check.yml`: on `main`, Python 3.13 (Debian 13, as on the station) in place of 3.11; installs

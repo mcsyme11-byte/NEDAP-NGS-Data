@@ -74,3 +74,38 @@ def power_db(x):
     x = np.asarray(x)
     p = float(np.mean(np.abs(x) ** 2)) if x.size else 0.0
     return 10.0 * math.log10(p) if p > 0 else -math.inf
+
+
+class FmDemod:
+    """Frequency demodulator: the phase change from one sample to the next, in hertz, kept continuous across
+    chunks. Feed complex samples; get the instantaneous frequency (Hz) of each."""
+
+    def __init__(self, fs):
+        self.scale = fs / (2.0 * math.pi)
+        self.last = np.complex64(1.0)
+
+    def process(self, x):
+        x = np.asarray(x, dtype=np.complex64)
+        if x.size == 0:
+            return np.zeros(0, dtype=np.float32)
+        prev = np.concatenate([[self.last], x[:-1]])
+        self.last = x[-1]
+        return (np.angle(x * np.conj(prev)) * self.scale).astype(np.float32)
+
+
+class FmReceiver:
+    """A narrowband FM receiver from radio samples: keeps only the channel (low-pass, which also allows for the
+    Doppler shift of a passing satellite), thins the samples to about audio_rate, and demodulates. Returns audio in
+    hertz of deviation at self.audio_rate samples a second; keeps its state between blocks."""
+
+    def __init__(self, fs, channel_hz=15000.0, audio_rate=48000.0):
+        self.factor = max(1, int(round(fs / audio_rate)))
+        self.audio_rate = fs / self.factor
+        if channel_hz >= self.audio_rate / 2:
+            raise ValueError('the channel must be narrower than half the audio rate')
+        ntaps = 8 * self.factor + 1
+        self.channel = FirDecimator(lowpass_taps(channel_hz, fs, ntaps), self.factor)
+        self.demod = FmDemod(self.audio_rate)
+
+    def process(self, iq):
+        return self.demod.process(self.channel.process(iq))

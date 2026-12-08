@@ -117,6 +117,33 @@ class TestDSP(unittest.TestCase):
         x = np.ones(100, dtype=np.complex64)
         np.testing.assert_allclose(d.process(x), np.convolve(x, h)[:100][::2], atol=1e-5)   # state untouched
 
+    def test_fm_demod_reads_the_frequency(self):
+        fs = 240000.0
+        t = np.arange(24000) / fs
+        f_inst = 500.0 + 3000.0 * np.sin(2 * np.pi * 1200.0 * t)           # a 1200 Hz tone, 3 kHz deviation, offset
+        x = np.exp(1j * 2 * np.pi * np.cumsum(f_inst) / fs).astype(np.complex64)
+        whole = dsp.FmDemod(fs).process(x)
+        np.testing.assert_allclose(whole[1:], f_inst[1:], atol=1.0)            # to within 1 Hz
+        d = dsp.FmDemod(fs)
+        parts = np.concatenate([d.process(x[a:a + 777]) for a in range(0, x.size, 777)])   # odd-sized blocks
+        np.testing.assert_allclose(parts, whole, atol=1e-3)
+        self.assertEqual(d.process(np.zeros(0)).size, 0)
+
+    def test_fm_receiver_with_doppler_and_noise(self):
+        fs = 240000.0
+        t = np.arange(48000) / fs
+        f_inst = 3500.0 + 3000.0 * np.sin(2 * np.pi * 1000.0 * t)             # 3.5 kHz Doppler, a 1 kHz tone
+        rng = np.random.default_rng(8)
+        x = np.exp(1j * 2 * np.pi * np.cumsum(f_inst) / fs).astype(np.complex64)
+        x += (rng.normal(0, 0.1, x.size) + 1j * rng.normal(0, 0.1, x.size)).astype(np.complex64)
+        rx = dsp.FmReceiver(fs)
+        self.assertEqual(rx.audio_rate, 48000.0)
+        a = rx.process(x)[100:]                                                  # skip the filter's start-up
+        self.assertAlmostEqual(float(np.mean(a)), 3500.0, delta=50.0)         # the Doppler shift, as a level
+        spec = np.abs(np.fft.rfft(a - a.mean()))
+        peak_hz = np.argmax(spec) * rx.audio_rate / a.size
+        self.assertAlmostEqual(peak_hz, 1000.0, delta=10.0)                    # and the tone comes through
+
     def test_power_db(self):
         self.assertAlmostEqual(dsp.power_db(np.ones(10)), 0.0)
         self.assertAlmostEqual(dsp.power_db(0.1 * np.ones(10)), -20.0)
