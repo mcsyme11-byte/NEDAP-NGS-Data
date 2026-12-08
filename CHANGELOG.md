@@ -2,6 +2,11 @@
 
 # Change log
 
+## December 7, 2026 — NGS: its own Claude Project
+
+- `CLAUDE.md`: the station's four chats in its own Claude Project, and how handoffs keep them and the NEDAP chats
+  in step.
+
 ## December 7, 2026 — NGS: the mini PC
 
 - `station/DESIGN.md`: the station computer is a mini PC running Debian 13, with the SatNOGS client in its official
