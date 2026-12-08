@@ -12,14 +12,14 @@ def space_packet(apid, seq, data, flags=3):
     return h + (len(data) - 1).to_bytes(2, 'big') + bytes(data)
 
 
-def vcdu(vcid, counter, pointer, zone, spacecraft=0):
-    if len(zone) != P.ZONE:
-        raise ValueError('the zone is 882 bytes')
+def vcdu(vcid, counter, pointer, zone, spacecraft=0, insert_zone=P.INSERT_ZONE):
+    if len(zone) != 884 - insert_zone:
+        raise ValueError(f"the zone is {884 - insert_zone} bytes")
     head = bytes([0x40 | (spacecraft >> 2), ((spacecraft & 3) << 6) | vcid]) + counter.to_bytes(3, 'big') + b'\0'
-    return head + b'\0\0' + bytes([pointer >> 8, pointer & 0xFF]) + bytes(zone)
+    return head + b'\0' * insert_zone + bytes([pointer >> 8, pointer & 0xFF]) + bytes(zone)
 
 
-def vcdus(packet_list, vcid=5, counter=0, fill=b'\x55'):
+def vcdus(packet_list, vcid=5, counter=0, fill=b'\x55', insert_zone=P.INSERT_ZONE):
     """VCDUs carrying the packets end to end (the last zone filled out), with the first-header pointer of each."""
     stream, starts = b'', []
     for p in packet_list:
@@ -27,11 +27,12 @@ def vcdus(packet_list, vcid=5, counter=0, fill=b'\x55'):
         stream += p
     out = []
     k = 0
-    for z0 in range(0, len(stream), P.ZONE):
-        zone = stream[z0:z0 + P.ZONE]
-        zone += fill * (P.ZONE - len(zone))
+    size = 884 - insert_zone
+    for z0 in range(0, len(stream), size):
+        zone = stream[z0:z0 + size]
+        zone += fill * (size - len(zone))
         while k < len(starts) and starts[k] < z0:
             k += 1
-        pointer = starts[k] - z0 if k < len(starts) and starts[k] < z0 + P.ZONE else P.NO_HEADER
-        out.append(vcdu(vcid, (counter + len(out)) % (1 << 24), pointer, zone))
+        pointer = starts[k] - z0 if k < len(starts) and starts[k] < z0 + size else P.NO_HEADER
+        out.append(vcdu(vcid, (counter + len(out)) % (1 << 24), pointer, zone, insert_zone=insert_zone))
     return out

@@ -19,7 +19,7 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 | [`adsb/`](adsb/README.md) | The project's own ADS-B decoder, tested on our own simulated signal and a public recording (nothing published) | Dec 7, 2026 |
 | [`aprs/`](aprs/README.md) | The project's own APRS decoder for the ISS packet radio (only daily counts are published) | Dec 7, 2026 |
 | [`ccsds/`](ccsds/README.md) | CCSDS channel coding shared by the Meteor and GOES decoders: Viterbi, sync, derandomizing, Reed-Solomon | Dec 7, 2026 |
-| [`goes/`](goes/README.md) | The project's own GOES HRIT decoder, in progress: the BPSK demodulator into the frame path | Dec 8, 2026 |
+| [`goes/`](goes/README.md) | The project's own GOES HRIT decoder: demodulator, frames, files, Rice decompression, pictures into the inbox; real time and the station's own stream still to check | Dec 8, 2026 |
 | [`meteor/`](meteor/README.md) | The project's own Meteor-M LRPT decoder, from radio samples to the pass's pictures (offset QPSK and QPSK) | Dec 8, 2026 |
 | [`sstv/`](sstv/README.md) | The project's own SSTV decoder for the ISS's ARISS pictures (PD 120 and Robot 36) | Dec 7, 2026 |
 | [`testdata/`](testdata/README.md) | The catalogue of test recordings and their downloader (the recordings are never committed) | Dec 7, 2026 |

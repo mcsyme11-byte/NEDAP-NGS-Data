@@ -19,7 +19,8 @@ length of the packet in progress, or a pointer outside the zone drops the packet
 """
 from dataclasses import dataclass
 
-ZONE = 882
+ZONE = 882                           # Meteor: after a 2-byte insert zone
+INSERT_ZONE = 2                      # GOES has none (its zone is then 884 bytes): insert_zone=0
 NO_HEADER = 2047
 IDLE_APID = 2047
 
@@ -43,13 +44,15 @@ class Packet:
     data: bytes                      # the data field (secondary header included)
 
 
-def parse_vcdu(data):
+def parse_vcdu(data, insert_zone=INSERT_ZONE):
+    """A VCDU's fields; insert_zone is 2 for Meteor and 0 for GOES."""
     d = bytes(data)
     if len(d) != 892:
         raise ValueError('a VCDU is 892 bytes')
+    m = 6 + insert_zone                              # where the M_PDU header starts
     return Vcdu(version=d[0] >> 6, spacecraft=((d[0] & 0x3F) << 2) | (d[1] >> 6), vcid=d[1] & 0x3F,
                 counter=int.from_bytes(d[2:5], 'big'), replay=bool(d[5] & 0x80),
-                pointer=((d[8] & 0x07) << 8) | d[9], zone=d[10:])
+                pointer=((d[m] & 0x07) << 8) | d[m + 1], zone=d[m + 2:])
 
 
 def parse_header(h):
@@ -84,7 +87,7 @@ class Demux:
             if self.partial is not None:
                 return self._continue(zone, None)
             return []
-        if vcdu.pointer >= ZONE:
+        if vcdu.pointer >= len(vcdu.zone):
             self.stats['bad_pointer'] += 1
             self._drop()
             return []

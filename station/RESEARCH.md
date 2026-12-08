@@ -145,19 +145,31 @@ CC BY-NC-SA 4.0: we learn from it and cite it, and copy nothing from it into the
     header), then 884 bytes of packets (Meteor: a 2-byte insert zone and 882). Fill VCDUs are virtual channel 63.
   - Each packet's data ends with a 2-byte CRC: x^16 + x^12 + x^5 + 1, started at all ones for each packet, over the
     data only. Sequence flags: 1 first, 0 middle, 2 last, 3 a whole file in one packet. NOAA's note says the
-    packet length counts the CRC in one place and not in another: to check on a real stream.
+    packet length counts the CRC in one place and not in another: goestools reads it as counting the CRC (the CRC
+    covers length - 2 bytes), and so does ours; to check on a real stream. The CRC is the catalogue's
+    CRC-16/CCITT-FALSE ("123456789" gives 0x29B1). APID 2047 is an idle packet.
   - A file's first packet starts with a 10-byte transport header: a 16-bit counter, then the file's length in bits
     (64 bits, before decompression).
   - Rice compression (image files only, when the image structure header's compression field is 1) is applied to
     each packet's data on its own, before the packets are joined; its parameters are in header type 131: flags
     (default 49), pixels per block (default 16), scan lines per packet (default 1). 49 is read here as the SZIP
-    options "nearest-neighbour preprocessing, most significant byte first, the k = 13 option" (**to confirm**).
+    options "nearest-neighbour preprocessing, most significant byte first, the k = 13 option": confirmed by the
+    option names in libaec's szlib.h (NN 32, MSB 16, ALLOW_K13 1). goestools adds the "raw" option (128: no block
+    header) and gives the decoder one line's columns as the scan-line width, so each packet is one reference sample
+    interval.
   - Header types: 0 primary (16 bytes: type, length, file type, total header length, data length in bits),
     1 image structure (9: bits per pixel, columns, lines, compression), 2 navigation, 3 data function,
     4 annotation, 5 time stamp, 6 ancillary text, 7 key, 128 segment identification (image id, segment number,
     start column and line, maximum segment, column and line), 129 NOAA LRIT header (product id, sub-id, parameter,
     NOAA compression), 130 header structure record, 131 Rice, 132 DCS file name.
-  - Test oracle for Rice: libaec (BSD-2) run beside ours, if it can be installed; otherwise NOAA's sample files.
+  - Test oracle for Rice: libaec 1.1.2 (BSD-2, Debian's libaec-dev), run beside ours in the tests; five lines it
+    coded are kept as known answers. The coding rules were checked in CCSDS 121.0-B-3 itself (Dec 8, 2026): for
+    samples of 5 to 8 bits the zero-block ID is 0000, second extension 0001, the plain FS code 001, k = 1 010 and so
+    on, no compression 111; the zero-block run table with ROS at 00001; a block with the reference sample carries
+    J - 1 coded samples.
+- Done Dec 8, 2026: steps (3) and (4), the file layer and Rice decompression (`station/goes/`). Still to confirm on
+  a real stream: the packet length, more than one line per packet (header 131's third field; ours refuses it), and
+  the transport header's length field for compressed images (not used by ours). Next: step (5).
 
 ### Later: the meteor radar and the sky camera
 

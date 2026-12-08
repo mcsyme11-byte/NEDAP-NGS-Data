@@ -4,10 +4,27 @@
 
 Started Dec 8, 2026, for NGS: the last of the project's own decoders (`station/RESEARCH.md`, which holds the plan),
 for the HRIT broadcast of the GOES-R satellites on 1694.1 MHz. Written so far: the BPSK demodulator, feeding the frame
-path already written for Meteor. Still to write: running in real time (below), the file layer (LRIT/HRIT headers),
-Rice decompression, and the full-disk pictures.
+path already written for Meteor; the file layer (packets, files, LRIT headers); Rice decompression; the pictures,
+joined from their segments and written to the upload's inbox. Still to do: running continuously from the radio in
+real time (below), and checking it all on the station's own stream.
 
-**Test:** from `station/goes`, `python3 -m unittest discover -s tests -v`.
+## Running it
+
+From `station/goes`, on a recording or on a file of corrected VCDUs:
+
+```
+python3 -m ngs_goes hrit.cs16 --rate 2400000 --format cs16 --to ~/ngs/inbox
+python3 -m ngs_goes --vcdus frames.bin --to ~/ngs/inbox --products full-disk-ch13,full-disk-ch02
+```
+
+Products are named `full-disk-chNN`, `meso-1-chNN` and `meso-2-chNN` (NN the ABI band; HRIT carries bands 2, 7, 8,
+9, 13, 14 and 15 over the full disk every 30 minutes, and bands 2, 7 and 13 in the mesoscale sectors). Only those
+named by `--products` are written, by default `full-disk-ch13` (infrared, so day and night), because every picture
+written to the inbox is published. Which to publish is for the developer and the Data & Publishing chat to decide.
+
+**Test:** from `station/goes`, `python3 -m unittest discover -s tests -v`. Some Rice tests run libaec (BSD-2) beside
+ours when it is installed (`sudo apt install libaec-dev`, on the test machine only; the station does not need it);
+without it they are skipped with a note, and the known answers made with it still run.
 
 ## The signal
 
@@ -21,6 +38,11 @@ one code bit a symbol; the frame bits NRZ-M coded, then the CCSDS convolutional 
 
 | File | What it does |
 |---|---|
+| `ngs_goes/lrit.py` | The file layer: VCDUs (no insert zone; channel 63 is fill) through the same strict packet demux as Meteor; each packet's CRC checked; packets joined into files by APID with their sequence flags and counts; the transport header; the LRIT headers read (primary, image structure, navigation, annotation, time stamp, segment, NOAA, Rice and others); Rice images decoded line by line. A lost or damaged line packet leaves that line black and is counted; a loss in any other file drops the file |
+| `ngs_goes/rice.py`, `rice.c` | Rice decompression (CCSDS 121.0-B-3), one scan line per packet as GOES sends it: a Python reference and a C version built on first use, like the Viterbi; the C one decodes a 5424 x 5424 picture in about 0.3 s |
+| `ngs_goes/products.py` | The pictures: ABI cloud and moisture imagery (CMIP) recognised from its headers (satellite, band, sector, time of frame start), segments joined in any order, a picture given out when all its segments are in; then the PNG and its description written to `<inbox>/goes/`, the description last |
+| `ngs_goes/__main__.py` | The command line (above) |
+| `ngs_goes/sim.py` | Our transmitter above the frames, for tests: LRIT files and their headers, packets with the transport header and CRC, Rice lines (the no-compression option), VCDUs |
 | `ngs_goes/bpsk.py` | Our transmitter (for tests), and the demodulator: Meteor's, with BPSK's powers (the carrier from the square, the phase from the square of the symbols; NRZ-M removes the half turn left open), one sample a symbol, in chunks of 2 s; `ParallelDemodulator` demodulates the chunks in worker processes and joins them in order |
 
 ## How it was checked (Dec 8, 2026)
@@ -33,7 +55,29 @@ one code bit a symbol; the frame bits NRZ-M coded, then the CCSDS convolutional 
 | 1 s of noise | No frames |
 | Speed on this workspace's processor (one core) | About 0.9 x real time: not yet enough for a broadcast that never stops |
 
-The phase and output-format parts were broken on purpose to confirm a test fails. Taking the carrier from the 4th
+| Rice: five lines coded by libaec 1.1.2 (known answers, kept in the tests) | Equal |
+| Rice against libaec run beside it: 8, 10, 12 and 16 bits; with and without the predictor; blocks of 8, 16 and 32; lines of 16 to 5424 samples, whole blocks or not; seven kinds of line (flat, walks, noise, extremes, steps, sparse) | 840 of 840 equal (C and Python) |
+| Rice: damaged lines | A cut line refused; 300 single-bit errors each refused or decoded, the C and Python versions always agreeing |
+| The packet CRC | The catalogue's known answer (0x29B1 for "123456789") |
+| Files through VCDUs: a Rice image (with NOAA, annotation, time and segment headers), a text file, an uncompressed image whose count wraps, two files taking turns on one channel, fill VCDUs | Every byte, every header field |
+| A libaec-compressed 40 x 5424 image | Equal, at under half its size |
+| Losses: a lost or damaged line packet (also where the count wraps); the header packet lost; a loss in a text file; a new file before the last packet; bad headers | The line black and counted; the file dropped and counted; refused and counted |
+| Files through the full frame layer (Reed-Solomon, randomizer) with 300 bit errors | The image exact |
+| Pictures: segments in any order; three pictures (two bands and a mesoscale sector) taking turns on two channels; the time from the earliest segment | Every pixel; names and times right |
+| Pictures: a lost line; a missing segment followed by the next picture; a repeated segment; files that are not CMIP pictures | The line black and counted; the unfinished picture dropped and counted; refused; ignored |
+| The inbox: the PNG and the description the upload reads; 10-bit pictures; the command line on a VCDU file, writing only the products asked for | As the upload's README says |
+
+The phase and output-format parts were broken on purpose to confirm a test fails; so were 28 parts of the Rice decoders and the file layer and 12 of the pictures and the
+command line (each caught, after new test cases where one was missed; one change is not caught because a second
+check refuses the same input).
+
+An independent review (Dec 8, 2026) ran the C decoder against libaec on 19,200 more lines (1 to 24 bits, every
+option and block size), 20,000 damaged lines against the Python version, and 2,000,000 random inputs under the
+address and undefined-behaviour checkers: no memory fault. It found seven defects in the file layer, all fixed with a
+test each: a damaged last line lost the whole image (now the image comes out, that line black); a packet given twice
+blanked the rest of an image (now ignored); a header could ask for any image size (now at most 2^26 pixels); a gap
+across two files was miscounted; samples wider than 16 bits were read differently by the C and Python versions (now
+refused: HRIT uses 8); a frame of the wrong size raised an error; short headers were read as if whole. Taking the carrier from the 4th
 power instead of the square also works (BPSK leaves a tone there too, only weaker), so no test fails for that change.
 
 ## Next: real time

@@ -2,6 +2,21 @@
 
 # Change log
 
+## December 8, 2026 — NGS: GOES HRIT, from frames to pictures
+
+- `station/goes/`: the rest of the GOES HRIT decoder after the demodulator. The file layer (packets from each virtual
+  channel, their CRC, files joined by APID, the LRIT headers); Rice decompression (CCSDS 121.0-B-3) in Python and in C
+  (a whole 5424 x 5424 picture in about 0.3 s); the ABI pictures joined from their segments and written to the
+  upload's inbox as `full-disk-chNN` / `meso-1-chNN` / `meso-2-chNN` (only the products asked for: by default
+  `full-disk-ch13`); a command line on a recording or a file of frames. Checked against libaec run beside it
+  (840 lines of 8 to 16 bits, all equal), known answers, our own transmitter through the full frame layer, and
+  losses of every kind; 28 tests; 40 parts broken on purpose. Reviewed separately (no memory fault in 2,000,000 random
+  inputs under the sanitizers); its seven findings in the file layer, the worst that a damaged last line lost a whole
+  image, are fixed with tests. The facts used, and what is still to confirm on the station's own stream, are in
+  `station/RESEARCH.md`.
+- `station/meteor/`: the packet layer takes the insert zone as a setting (2 bytes for Meteor, none for GOES); Meteor
+  unchanged.
+
 ## December 8, 2026 — NGS: GOES HRIT decoder started
 
 - `station/goes/`: the BPSK demodulator for GOES HRIT, feeding the frame path written for Meteor (NRZ-M, G2 not

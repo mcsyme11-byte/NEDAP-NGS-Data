@@ -1,0 +1,166 @@
+# NEDAP Ground Station (NGS) · station/goes/tests/test_products.py · © 2026 Malcolm Syme · mcsyme11@gmail.com
+"""Tests of GOES pictures: segments joined into whole pictures (in any order, with losses, from several bands and
+sectors at once), the names and times, the files written to the upload's inbox, and the command line end to end."""
+import datetime
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..'))
+
+from ngs_goes import __main__ as M  # noqa: E402
+from ngs_goes import lrit as L  # noqa: E402
+from ngs_goes import products as PR  # noqa: E402
+from ngs_goes import sim as S  # noqa: E402
+
+T = datetime.datetime(2026, 12, 8, 15, 30, 21, 300000, tzinfo=datetime.timezone.utc)
+
+
+def picture(seed, shape=(90, 120)):
+    r = np.random.default_rng(seed)
+    return (np.cumsum(r.integers(-3, 4, shape), axis=1) % 256).astype(np.uint8)
+
+
+def files_of(vcdus):
+    fs = L.FileStream()
+    out = []
+    for v in vcdus:
+        out += fs.process(v)
+    return out
+
+
+def pictures_of(files):
+    m = PR.Mosaic()
+    out = []
+    for f in files:
+        out += m.add(f)
+    return out, m
+
+
+class MosaicTest(unittest.TestCase):
+    def test_segments_in_any_order(self):
+        img = picture(1)
+        packets, _ = S.cmip_segments(img, 13, T, segments=4, order=[3, 1, 4, 2])
+        pics, m = pictures_of(files_of(S.vcdus(packets, vcid=5)))
+        self.assertEqual(len(pics), 1)
+        p = pics[0]
+        self.assertTrue(np.array_equal(p.image, img))
+        self.assertEqual((p.name, p.kind.satellite, p.time, p.lost_lines), ('full-disk-ch13', 'GOES-19', T, 0))
+        self.assertEqual(m.stats['segments'], 4)
+
+    def test_time_is_the_earliest_segments(self):
+        img = picture(12)
+        later = T + datetime.timedelta(seconds=40)
+        p1, _ = S.cmip_segments(img, 13, later, segments=3, order=[2, 3], apid=905)
+        p2, _ = S.cmip_segments(img, 13, T, segments=3, order=[1], apid=906)
+        pics, _ = pictures_of(files_of(S.vcdus(p2 + p1, vcid=5)))       # the earliest first
+        self.assertEqual(pics[0].time, T)
+        self.assertTrue(np.array_equal(pics[0].image, img))
+
+    def test_bands_and_sectors_at_once(self):
+        """Pictures of several bands and a mesoscale sector, their segments taking turns on two channels."""
+        a, b, c = picture(2), picture(3), picture(4, (40, 50))
+        pa, s = S.cmip_segments(a, 13, T, segments=3, apid=901)
+        pb, _ = S.cmip_segments(b, 2, T, segments=3, apid=902, order=[2, 3, 1])
+        pc, _ = S.cmip_segments(c, 7, T, sector='M1', segments=2, apid=903)
+        mixed = [p for trio in zip(pa, pb) for p in trio]
+        pics, _ = pictures_of(files_of(S.vcdus(mixed, vcid=5) + S.vcdus(pc, vcid=6)))
+        got = {p.name: p for p in pics}
+        self.assertEqual(sorted(got), ['full-disk-ch02', 'full-disk-ch13', 'meso-1-ch07'])
+        self.assertTrue(np.array_equal(got['full-disk-ch13'].image, a))
+        self.assertTrue(np.array_equal(got['full-disk-ch02'].image, b))
+        self.assertTrue(np.array_equal(got['meso-1-ch07'].image, c))
+
+    def test_losses(self):
+        img = picture(5)
+        packets, _ = S.cmip_segments(img, 13, T, segments=3)
+        files = files_of(S.vcdus(packets, vcid=5))
+        # a lost line inside a segment: the picture comes out with it black, counted
+        lost = [p for p in packets if p != packets[5]]
+        pics, _ = pictures_of(files_of(S.vcdus(lost, vcid=5)))
+        self.assertEqual(pics[0].lost_lines, 1)
+        self.assertEqual(int((pics[0].image != img).any(axis=1).sum()), 1)
+        # a whole segment missing, then the next picture starts: the first never finishes, the second does
+        img2 = picture(6)
+        nxt, _ = S.cmip_segments(img2, 13, T + datetime.timedelta(minutes=30), segments=3, image_id=2, counter=9)
+        pics, m = pictures_of(files[:2] + files_of(S.vcdus(nxt, vcid=5)))
+        self.assertEqual(len(pics), 1)
+        self.assertTrue(np.array_equal(pics[0].image, img2))
+        self.assertEqual(m.stats['unfinished'], 1)
+        # the same segment twice: counted once, refused once
+        pics, m = pictures_of([files[0], files[0], files[1], files[2]])
+        self.assertEqual((len(pics), m.stats['bad_segments']), (1, 1))
+
+    def test_not_pictures(self):
+        text, _ = S.data_file(401, 0, 8, 2, [S.annotation('text.txt')], b'words ' * 100)
+        other, _ = S.rice_image(402, 0, 1, picture(7, (10, 20)),
+                                extra=[S.noaa(19, 0, 0, 0), S.annotation('OR_ABI-L2-ACHAF-M6_G19_x.lrit')])
+        pics, m = pictures_of(files_of(S.vcdus(text + other, vcid=5)))
+        self.assertEqual((pics, m.stats['other_files']), ([], 2))
+
+    def test_names_and_times(self):
+        self.assertEqual(PR.frame_time('2017-12-21T17:46:32.2Z'),
+                         datetime.datetime(2017, 12, 21, 17, 46, 32, 200000, tzinfo=datetime.timezone.utc))
+        self.assertIsNone(PR.frame_time('N/A'))
+        self.assertEqual(PR.Kind('GOES-18', 'CMIP', 'meso-2', 7).name, 'meso-2-ch07')
+
+
+class SaveTest(unittest.TestCase):
+    def test_save_writes_what_the_upload_reads(self):
+        from PIL import Image
+        img = picture(8)
+        pics, _ = pictures_of(files_of(S.vcdus(S.cmip_segments(img, 13, T)[0], vcid=5)))
+        with tempfile.TemporaryDirectory() as inbox:
+            path = PR.save(pics[0], inbox)
+            self.assertEqual(sorted(os.listdir(os.path.join(inbox, 'goes'))),
+                             ['20261208T153021Z-full-disk-ch13.json', '20261208T153021Z-full-disk-ch13.png'])
+            with open(path) as f:
+                desc = json.load(f)
+            self.assertEqual(desc, {'image': '20261208T153021Z-full-disk-ch13.png', 'time': '2026-12-08T15:30:21Z',
+                                    'product': 'full-disk-ch13', 'satellite': 'GOES-19'})
+            with Image.open(os.path.join(inbox, 'goes', desc['image'])) as im:
+                self.assertTrue(np.array_equal(np.asarray(im), img))
+
+    def test_more_than_eight_bits(self):
+        img = (picture(9).astype(np.uint16) << 2) | 3
+        pic = PR.Picture(PR.Kind('GOES-19', 'CMIP', 'full-disk', 13), T, img, bits=10)
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as inbox:
+            with open(PR.save(pic, inbox)) as f:
+                name = json.load(f)['image']
+            with Image.open(os.path.join(inbox, 'goes', name)) as im:
+                self.assertTrue(np.array_equal(np.asarray(im), picture(9)))
+
+
+class CommandLineTest(unittest.TestCase):
+    def test_vcdus_to_inbox(self):
+        a, b = picture(10), picture(11)
+        pa, _ = S.cmip_segments(a, 13, T, segments=3, apid=901)
+        pb, _ = S.cmip_segments(b, 2, T, segments=3, apid=902)
+        with tempfile.TemporaryDirectory() as d:
+            frames = os.path.join(d, 'frames.bin')
+            with open(frames, 'wb') as f:
+                f.write(b''.join(S.vcdus(pa + pb, vcid=5) + [S.fill(1)]))
+            inbox = os.path.join(d, 'inbox')
+            out = io.StringIO()
+            with redirect_stdout(out):
+                M.main(['--vcdus', frames, '--to', inbox])
+            self.assertEqual(sorted(os.listdir(os.path.join(inbox, 'goes'))),       # only the products asked for
+                             ['20261208T153021Z-full-disk-ch13.json', '20261208T153021Z-full-disk-ch13.png'])
+            self.assertIn('6 files; 2 pictures', out.getvalue())
+            with redirect_stdout(io.StringIO()):
+                M.main(['--vcdus', frames, '--to', inbox, '--products', 'full-disk-ch02,full-disk-ch13'])
+            self.assertEqual(len(os.listdir(os.path.join(inbox, 'goes'))), 4)
+            with self.assertRaises(SystemExit):
+                M.main(['--to', inbox])
+
+
+if __name__ == '__main__':
+    unittest.main()
