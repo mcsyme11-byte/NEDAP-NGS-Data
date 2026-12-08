@@ -15,7 +15,11 @@ From `station/goes`, on a recording or on a file of corrected VCDUs:
 ```
 python3 -m ngs_goes hrit.cs16 --rate 2400000 --format cs16 --to ~/ngs/inbox
 python3 -m ngs_goes --vcdus frames.bin --to ~/ngs/inbox --products full-disk-ch13,full-disk-ch02
+rtl_sdr -f 1694100000 -s 2400000 - | python3 -m ngs_goes - --rate 2400000 --format cu8 --to ~/ngs/inbox
 ```
+
+A source of `-` reads the radio's samples from a pipe for as long as they come, each picture written as soon as its
+last segment is in. (The radio, its gain and the service that keeps this running are set at the bench build.)
 
 Products are named `full-disk-chNN`, `meso-1-chNN` and `meso-2-chNN` (NN the ABI band; HRIT carries bands 2, 7, 8,
 9, 13, 14 and 15 over the full disk every 30 minutes, and bands 2, 7 and 13 in the mesoscale sectors). Only those
@@ -66,6 +70,7 @@ one code bit a symbol; the frame bits NRZ-M coded, then the CCSDS convolutional 
 | Pictures: segments in any order; three pictures (two bands and a mesoscale sector) taking turns on two channels; the time from the earliest segment | Every pixel; names and times right |
 | Pictures: a lost line; a missing segment followed by the next picture; a repeated segment; files that are not CMIP pictures | The line black and counted; the unfinished picture dropped and counted; refused; ignored |
 | The inbox: the PNG and the description the upload reads; 10-bit pictures; the command line on a VCDU file, writing only the products asked for | As the upload's README says |
+| The whole chain: our transmitter's radio samples piped into the command line (cs16, 2.4 MS/s, 7 kHz off), through demodulator, frames, files and segments | The picture in the inbox, every pixel |
 
 The phase and output-format parts were broken on purpose to confirm a test fails; so were 28 parts of the Rice decoders and the file layer and 12 of the pictures and the
 command line (each caught, after new test cases where one was missed; one change is not caught because a second

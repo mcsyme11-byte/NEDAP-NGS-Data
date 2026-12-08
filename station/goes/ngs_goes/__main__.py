@@ -4,6 +4,10 @@ file of corrected VCDUs (892 bytes each, as --frames writes them):
 
   python3 -m ngs_goes hrit.cs16 --rate 2400000 --format cs16 --to ~/ngs/inbox
   python3 -m ngs_goes --vcdus frames.bin --to ~/ngs/inbox
+  rtl_sdr -f 1694100000 -s 2400000 - | python3 -m ngs_goes - --rate 2400000 --format cu8 --to ~/ngs/inbox
+
+A source of "-" reads the samples from the standard input for as long as they come (the broadcast never stops), each
+picture written as soon as all its segments are in.
 
 The pictures named by --products (default full-disk-ch13; others: full-disk-chNN, meso-1-chNN, meso-2-chNN, NN the
 ABI band) go to <inbox>/goes/ as a PNG and its description (.json, written last), the form the upload reads
@@ -29,7 +33,8 @@ VCDU = 892
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='ngs_goes', description='The NGS GOES HRIT decoder.')
-    ap.add_argument('source', nargs='?', help='a recording of the broadcast (radio samples)')
+    ap.add_argument('source', nargs='?', help='a recording of the broadcast (radio samples), or - for the standard '
+                                              'input')
     ap.add_argument('--vcdus', metavar='FILE', help='read corrected VCDUs (892 bytes each) instead of a recording')
     ap.add_argument('--rate', type=float, help='the sample rate (Hz), for a recording')
     ap.add_argument('--format', default='cs16', choices=sorted(iq.FORMATS), help='sample format (default cs16)')
@@ -82,9 +87,13 @@ def main(argv=None):
             demod = (bpsk.ParallelDemodulator(a.rate, shift_hz=a.shift, workers=a.workers) if a.workers
                      else bpsk.Demodulator(a.rate, shift_hz=a.shift))
             try:
-                with open(a.source, 'rb') as f:
+                f = sys.stdin.buffer if a.source == '-' else open(a.source, 'rb')
+                try:
                     for chunk in iq.read_chunks(f, a.format, 1 << 20):
                         take(rx.process(demod.process(chunk)))
+                finally:
+                    if f is not sys.stdin.buffer:
+                        f.close()
                 take(rx.process(demod.flush()) + rx.flush())
             finally:
                 if a.workers:

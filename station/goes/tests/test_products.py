@@ -161,6 +161,32 @@ class CommandLineTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 M.main(['--to', inbox])
 
+    def test_samples_from_standard_input(self):
+        """The whole chain from radio samples piped in (as from rtl_sdr), to the picture in the inbox."""
+        import subprocess
+        sys.path.insert(0, os.path.join(HERE, '..', '..', 'ccsds'))
+        sys.path.insert(0, os.path.join(HERE, '..', '..', 'common'))
+        from ngs_ccsds import coding as C, frames as F
+        from ngs_common import iq
+        from ngs_goes import bpsk as B
+        img = picture(13, (24, 200))
+        packets, _ = S.cmip_segments(img, 13, T, segments=2)
+        vcdus = [S.fill(k) for k in range(150)] + S.vcdus(packets, vcid=5) + [S.fill(k) for k in range(150, 200)]
+        bits = np.unpackbits(np.frombuffer(b''.join(F.build(v, dual=True) for v in vcdus), np.uint8))
+        x = B.modulate(C.encode(C.nrzm_encode(bits), invert_g2=False), 2.4e6, freq_hz=7000)
+        x = x / np.max(np.abs(x)) * 0.7 + (np.random.default_rng(3).normal(size=(x.size, 2)) * 0.02 @ [1, 1j])
+        with tempfile.TemporaryDirectory() as d:
+            inbox = os.path.join(d, 'inbox')
+            env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+            r = subprocess.run([sys.executable, '-m', 'ngs_goes', '-', '--rate', '2400000', '--format', 'cs16',
+                                '--to', inbox], input=iq.to_bytes(x, 'cs16'), capture_output=True,
+                               cwd=os.path.join(HERE, '..'), env=env, timeout=600)
+            self.assertEqual(r.returncode, 0, r.stderr.decode())
+            self.assertIn('1 pictures', r.stdout.decode())
+            from PIL import Image
+            with Image.open(os.path.join(inbox, 'goes', '20261208T153021Z-full-disk-ch13.png')) as im:
+                self.assertTrue(np.array_equal(np.asarray(im), img))
+
 
 if __name__ == '__main__':
     unittest.main()
