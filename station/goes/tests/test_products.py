@@ -139,6 +139,54 @@ class SaveTest(unittest.TestCase):
                 self.assertTrue(np.array_equal(np.asarray(im), picture(9)))
 
 
+class FalseColourTest(unittest.TestCase):
+    def test_recipe(self):
+        vis = np.array([[0, 255], [200, 30]], np.uint8)
+        ir = np.array([[255, 250], [60, 10]], np.uint8)
+        rgb = PR.false_colour(vis, ir)
+        self.assertEqual(rgb.shape, (2, 2, 3))
+        self.assertEqual(rgb[0, 0].tolist(), [0, 0, 255])         # night, cold cloud: blue
+        self.assertEqual(rgb[0, 1].tolist(), [255, 255, 250])     # bright and cold: white
+        self.assertEqual(rgb[1, 1].tolist(), [30, 30, 10])        # dark and warm (sea): dark
+        big = np.array([[0, 0, 250, 254], [0, 0, 255, 255], [200, 202, 30, 31], [198, 200, 29, 30]], np.uint8)
+        fine = PR.false_colour(big, ir)                                        # band 2 twice as fine: averaged
+        self.assertEqual(fine[..., 0].tolist(), [[0, 254], [200, 30]])         # 253.5 rounds to the even 254
+        self.assertEqual(fine[..., 2].tolist(), ir.tolist())
+        with self.assertRaises(ValueError):
+            PR.false_colour(np.zeros((3, 3)), ir)
+
+    def test_pairs_the_two_bands_of_one_scan(self):
+        c = PR.Composer()
+        k = lambda band, region='full-disk': PR.Kind('GOES-19', 'CMIP', region, band)
+        vis, ir = picture(20), picture(21)
+        self.assertEqual(c.add(PR.Picture(k(13), T, ir)), [])
+        self.assertEqual(c.add(PR.Picture(k(7), T, ir)), [])                       # another band: ignored
+        self.assertEqual(c.add(PR.Picture(k(2, 'meso-1'), T, vis[:10, :10])), [])  # another sector: waits apart
+        late = T + datetime.timedelta(minutes=30)
+        self.assertEqual(c.add(PR.Picture(k(2), late, vis)), [])                  # another scan: not paired
+        paired = c.add(PR.Picture(k(13), late, ir))                               # the same scan: paired
+        self.assertEqual([(p.name, p.time) for p in paired], [('full-disk-fc', late)])
+        c2 = PR.Composer()
+        c2.add(PR.Picture(k(2), T, vis))
+        out = c2.add(PR.Picture(k(13), T + datetime.timedelta(seconds=30), ir))
+        self.assertEqual([p.name for p in out], ['full-disk-fc'])
+        self.assertEqual(out[0].time, T)
+        self.assertEqual(out[0].image.tolist(), PR.false_colour(vis, ir).tolist())
+        self.assertEqual(c2.add(PR.Picture(k(13), T, ir)), [])                    # used once only
+
+    def test_saved_in_colour(self):
+        from PIL import Image
+        rgb = PR.false_colour(picture(22), picture(23))
+        pic = PR.Picture(PR.Kind('GOES-19', 'FC', 'full-disk', 0), T, rgb)
+        with tempfile.TemporaryDirectory() as inbox:
+            with open(PR.save(pic, inbox)) as f:
+                desc = json.load(f)
+            self.assertEqual(desc['product'], 'full-disk-fc')
+            with Image.open(os.path.join(inbox, 'goes', desc['image'])) as im:
+                self.assertEqual(im.mode, 'RGB')
+                self.assertTrue(np.array_equal(np.asarray(im), rgb))
+
+
 class CommandLineTest(unittest.TestCase):
     def test_vcdus_to_inbox(self):
         a, b = picture(10), picture(11)
@@ -158,6 +206,9 @@ class CommandLineTest(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 M.main(['--vcdus', frames, '--to', inbox, '--products', 'full-disk-ch02,full-disk-ch13'])
             self.assertEqual(len(os.listdir(os.path.join(inbox, 'goes'))), 4)
+            with redirect_stdout(io.StringIO()):
+                M.main(['--vcdus', frames, '--to', inbox, '--products', 'full-disk-fc'])
+            self.assertIn('20261208T153021Z-full-disk-fc.png', os.listdir(os.path.join(inbox, 'goes')))
             with self.assertRaises(SystemExit):
                 M.main(['--to', inbox])
 

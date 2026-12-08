@@ -22,7 +22,10 @@ A source of `-` reads the radio's samples from a pipe for as long as they come, 
 last segment is in. (The radio, its gain and the service that keeps this running are set at the bench build.)
 
 Products are named `full-disk-chNN`, `meso-1-chNN` and `meso-2-chNN` (NN the ABI band; HRIT carries bands 2, 7, 8,
-9, 13, 14 and 15 over the full disk every 30 minutes, and bands 2, 7 and 13 in the mesoscale sectors). Only those
+9, 13, 14 and 15 over the full disk every 30 minutes, and bands 2, 7 and 13 in the mesoscale sectors), and
+`full-disk-fc`, `meso-1-fc` and `meso-2-fc`: a false-colour picture of the project's own recipe, band 2 (visible) as
+red and green and band 13 (infrared, cold = bright) as blue, from the two pictures of one scan. High cloud comes out
+white, low cloud pale yellow, land tan, the sea dark, thin ice cloud blue, and the night side's clouds blue. Only those
 named by `--products` are written, by default `full-disk-ch13` (infrared, so day and night), because every picture
 written to the inbox is published. Which to publish is for the developer and the Data & Publishing chat to decide.
 
@@ -70,6 +73,7 @@ one code bit a symbol; the frame bits NRZ-M coded, then the CCSDS convolutional 
 | Pictures: segments in any order; three pictures (two bands and a mesoscale sector) taking turns on two channels; the time from the earliest segment | Every pixel; names and times right |
 | Pictures: a lost line; a missing segment followed by the next picture; a repeated segment; files that are not CMIP pictures | The line black and counted; the unfinished picture dropped and counted; refused; ignored |
 | The inbox: the PNG and the description the upload reads; 10-bit pictures; the command line on a VCDU file, writing only the products asked for | As the upload's README says |
+| False colour: the recipe on known values; band 2 finer than band 13 (averaged down); pairing only the two bands of one scan, of one sector, once; saved as a colour PNG; chosen on the command line | As described above; 7 of 8 breaks caught (the eighth, keeping other bands' pictures, cannot change a result) |
 | The whole chain: our transmitter's radio samples piped into the command line (cs16, 2.4 MS/s, 7 kHz off), through demodulator, frames, files and segments | The picture in the inbox, every pixel |
 
 The phase and output-format parts were broken on purpose to confirm a test fails; so were 28 parts of the Rice decoders and the file layer and 12 of the pictures and the

@@ -16,8 +16,13 @@ for facts only; to confirm on the station's stream):
     its segments (128's maximum) have come; segments of another image number mean the earlier picture will not finish.
 
 Product names, decided here (docs/FORMAT.md leaves them to the receiving software): full-disk-chNN and meso-1-chNN,
-meso-2-chNN (NN the ABI band, two digits). Which of them the station writes is a setting (`wanted`), because each
-picture written is published.
+meso-2-chNN (NN the ABI band, two digits), and full-disk-fc, meso-1-fc, meso-2-fc for the false-colour picture below.
+Which of them the station writes is a setting (`wanted`), because each picture written is published.
+
+False colour (the project's own recipe, Dec 8, 2026): band 2 (visible, 0.64 um) as red and green, band 13 (infrared,
+10.3 um; its values already run cold = bright) as blue, from the two pictures of the same scan. High cold cloud comes
+out white, low cloud pale yellow, land tan, the sea dark, thin high ice cloud blue; on the night side, where band 2
+is dark, the clouds show in blue. When band 2 is finer than band 13, it is averaged down to band 13's size.
 """
 import json
 import os
@@ -64,7 +69,7 @@ class Kind:
 
     @property
     def name(self):
-        return f'{self.region}-ch{self.channel:02d}'
+        return f'{self.region}-fc' if self.product == 'FC' else f'{self.region}-ch{self.channel:02d}'
 
 
 def describe(f):
@@ -169,6 +174,57 @@ class Mosaic:
         return [Picture(kind, b.time, b.canvas, b.lost, bits=f.headers[1]['bits_per_pixel'])]
 
 
+FALSE_COLOUR = (2, 13)
+PAIR_SECONDS = 120          # the two bands' pictures belong to one scan if their times are this close
+
+
+def _shrink(img, shape):
+    """img averaged down to shape, when shape divides it evenly; else None."""
+    (h, w), (H, W) = img.shape, shape
+    if h % H or w % W:
+        return None
+    fy, fx = h // H, w // W
+    return img.reshape(H, fy, W, fx).mean(axis=(1, 3))
+
+
+def false_colour(visible, infrared):
+    """(lines, columns, 3) uint8 from the two bands' 8-bit pictures (visible may be an integer multiple larger)."""
+    vis = np.asarray(visible, np.float64)
+    ir = np.asarray(infrared, np.float64)
+    if vis.shape != ir.shape:
+        vis = _shrink(vis, ir.shape)
+        if vis is None:
+            raise ValueError('the two pictures cannot be matched in size')
+    return np.dstack([vis, vis, ir]).round().clip(0, 255).astype(np.uint8)
+
+
+class Composer:
+    """Whole pictures in; false-colour pictures out, when both bands of one scan have come."""
+
+    def __init__(self):
+        self.latest = {}                         # (satellite, region, band) -> Picture
+        self.stats = {'false_colour': 0, 'unmatched_sizes': 0}
+
+    def add(self, pic):
+        k = pic.kind
+        if k.channel not in FALSE_COLOUR or pic.bits != 8:
+            return []
+        self.latest[(k.satellite, k.region, k.channel)] = pic
+        vis = self.latest.get((k.satellite, k.region, FALSE_COLOUR[0]))
+        ir = self.latest.get((k.satellite, k.region, FALSE_COLOUR[1]))
+        if vis is None or ir is None or abs((vis.time - ir.time).total_seconds()) > PAIR_SECONDS:
+            return []
+        del self.latest[(k.satellite, k.region, FALSE_COLOUR[0])], self.latest[(k.satellite, k.region, FALSE_COLOUR[1])]
+        try:
+            rgb = false_colour(vis.image, ir.image)
+        except ValueError:
+            self.stats['unmatched_sizes'] += 1
+            return []
+        self.stats['false_colour'] += 1
+        kind = Kind(k.satellite, 'FC', k.region, 0)
+        return [Picture(kind, min(vis.time, ir.time), rgb, vis.lost_lines + ir.lost_lines)]
+
+
 def _atomic(path, write):
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix='.tmp-')
     try:
@@ -193,7 +249,7 @@ def save(picture, inbox):
     pixels = picture.image
     if picture.bits > 8:                               # keep the top 8 of the header's bits for the picture
         pixels = (pixels >> (picture.bits - 8)).astype(np.uint8)
-    pixels = pixels.astype(np.uint8)
+    pixels = pixels.astype(np.uint8)                  # lines x columns (grey) or lines x columns x 3 (colour)
     _atomic(os.path.join(folder, stem + '.png'), lambda f: Image.fromarray(pixels).save(f, 'PNG'))
     desc = {'image': stem + '.png', 'time': picture.time.strftime('%Y-%m-%dT%H:%M:%SZ'), 'product': picture.name,
             'satellite': picture.kind.satellite}

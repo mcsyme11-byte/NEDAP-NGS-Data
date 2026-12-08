@@ -10,7 +10,7 @@ A source of "-" reads the samples from the standard input for as long as they co
 picture written as soon as all its segments are in.
 
 The pictures named by --products (default full-disk-ch13; others: full-disk-chNN, meso-1-chNN, meso-2-chNN, NN the
-ABI band) go to <inbox>/goes/ as a PNG and its description (.json, written last), the form the upload reads
+ABI band, and full-disk-fc, meso-1-fc, meso-2-fc, the false colour made from bands 2 and 13; see products.py) go to <inbox>/goes/ as a PNG and its description (.json, written last), the form the upload reads
 (station/upload/README.md); every picture written there is published, so ask before adding products. --frames FILE
 also writes every corrected VCDU, to compare with goestools or SatDump. --workers N demodulates in N worker processes
 (for real time on the station's four cores). Running continuously from the radio is a later step (station/RESEARCH.md).
@@ -54,6 +54,7 @@ def main(argv=None):
 
     stream = lrit.FileStream()
     mosaic = products.Mosaic()
+    composer = products.Composer()
     frames = open(a.frames, 'wb') if a.frames else None
     counts = {'cadus': 0, 'good': 0, 'files': 0, 'written': []}
 
@@ -64,8 +65,9 @@ def main(argv=None):
         for f in stream.process(v):
             counts['files'] += 1
             for pic in mosaic.add(f):
-                if pic.name in wanted and a.to:
-                    counts['written'].append(products.save(pic, a.to))
+                for p in [pic] + composer.add(pic):
+                    if p.name in wanted and a.to:
+                        counts['written'].append(products.save(p, a.to))
 
     def take(cadus):
         for c in cadus:
