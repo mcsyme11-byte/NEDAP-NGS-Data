@@ -18,6 +18,7 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 | [`passes/`](passes/README.md) | Pass prediction: orbital elements from CelesTrak, the project's own SGP4, passes over the station | Dec 7, 2026 |
 | [`adsb/`](adsb/README.md) | The project's own ADS-B decoder, tested on our own simulated signal and a public recording (nothing published) | Dec 7, 2026 |
 | [`aprs/`](aprs/README.md) | The project's own APRS decoder for the ISS packet radio (only daily counts are published) | Dec 7, 2026 |
+| [`sstv/`](sstv/README.md) | The project's own SSTV decoder for the ISS's ARISS pictures (PD 120 and Robot 36) | Dec 7, 2026 |
 | [`testdata/`](testdata/README.md) | The catalogue of test recordings and their downloader (the recordings are never committed) | Dec 7, 2026 |
 
 ## Still to write, in order
@@ -26,7 +27,7 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 2. ADS-B: the hourly statistics once ISED answers; the side-by-side run with readsb at the bench build.
 3. The receiving set-up for each radio (GOES full time; Meteor; the ISS; SatNOGS) with the proven decoders, at the
    bench build; the station's status for `index.json`.
-4. The project's own decoders in the order decided: SSTV, Meteor LRPT, GOES HRIT (ADS-B and APRS are written);
+4. The project's own decoders in the order decided: Meteor LRPT, GOES HRIT (ADS-B, APRS and SSTV are written);
    then the meteor radar and the sky camera.
 
 ## How the station's own programs are written (Dec 7, 2026; `RESEARCH.md`)

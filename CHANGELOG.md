@@ -2,6 +2,17 @@
 
 # Change log
 
+## December 7, 2026 — NGS: the project's own SSTV decoder
+
+- `station/sstv/`: the third of the project's own decoders, for the ISS's ARISS pictures: PD 120 and Robot 36 from
+  Barber's mode specifications (the Robot 36 width, 320, is to confirm), the VIS header with its parity, line timing
+  fitted through every sync (a transmitter clock that runs fast or slow is measured and its slant removed), our own
+  transmitter for tests, and the command line, which writes each picture and its description into the upload's
+  inbox. 15 tests; each part broken on purpose to confirm a test fails. Reviewed separately: the sync refit could
+  stop with an error, pictures with almost no syncs were kept, a picture starting in noise with its clock off was
+  lost, `--start` defaulted to the time of decoding, and a long recording needed several GB of memory; all fixed with
+  tests. Real ARISS recordings and an established decoder beside ours wait for the station.
+
 ## December 7, 2026 — NGS: the project's own APRS decoder
 
 - `station/aprs/`: the second of the project's own decoders, for the ISS packet radio: the AX.25 frame layer (check
