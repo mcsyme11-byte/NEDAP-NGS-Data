@@ -109,8 +109,12 @@ CC BY-NC-SA 4.0: we learn from it and cite it, and copy nothing from it into the
   JPEG-style (DCT, quantization with a quality factor in each packet, Huffman), described in J.-M. Friedt's FOSDEM
   2019 paper.
 - Written Dec 7, 2026: `station/ccsds/`, the CCSDS layer shared with GOES (Viterbi, sync, derandomizing,
-  Reed-Solomon). Still to write: the demodulator (QPSK and offset QPSK, carrier and symbol-timing recovery), the 80k
-  interleaver, the phase ambiguity (QPSK can lock in four ways), and the packet and image layers.
+  Reed-Solomon).
+- Found Dec 8, 2026, superseding the notes above where they differ: N2-3 and N2-4 now send 72k **offset** QPSK with
+  **NRZ-M**, Reed-Solomon in the **conventional** basis, roll-off 0.5 (ccsds-meteor-lrpt-receiver's signal-spec.md, MIT,
+  read from SatDump 1.2.2 and confirmed on a real N2-4 pass of Nov 21, 2026; agreeing with the URSI GA 2026 paper on
+  Meteor reception and other 2026 receivers). Written the same day: `station/meteor/`, the whole decoder from samples to
+  pictures (demodulator, frames, packets, images, command line). Not handled: the 80k interleaved mode (not in use).
 
 ### GOES HRIT (last; the hardest)
 

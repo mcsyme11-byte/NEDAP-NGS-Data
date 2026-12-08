@@ -2,6 +2,23 @@
 
 # Change log
 
+## December 8, 2026 — NGS: the project's own Meteor-M LRPT decoder
+
+- `station/meteor/`: the fourth of the project's own decoders, from a recording of a pass to its pictures in the
+  upload's inbox: offset QPSK (Meteor-M N2-3 and N2-4 now) and plain QPSK, a demodulator that acquires the carrier when
+  the signal appears, tracks its Doppler and the symbol clock, and works through a pass in chunks; the sync marker
+  settling every ambiguity; Viterbi, NRZ-M, frames; packets (strict, so a lost frame never splices two); the MSU-MR
+  pictures (JPEG-style blocks) and the rgb-221 composite. The signal follows a specification read from SatDump and
+  confirmed on a real N2-4 pass (to confirm on the station's own). Checked against QPSK theory, published known
+  answers and libjpeg, and on a real Meteor-M N2-4 recording (every frame equal to SatDump's); 24 tests; each part
+  broken on purpose. Reviewed separately: high sample rates never acquired the carrier, and a chunk of silence spoiled
+  everything after it; both fixed with tests.
+- `station/testdata/`: a real 2.4 s Meteor-M N2-4 recording and SatDump's frames for it (MIT), fetched on demand.
+- `station/ccsds/`: Reed-Solomon in the conventional basis and NRZ-M (both used by Meteor), with known-answer tests;
+  the Viterbi decoder in C (built on first use, the same bits as the Python one, about 18 times faster; the Python one
+  is used where no compiler is found).
+- `station/ccsds/README.md`: Meteor's bit rate corrected (72,000 decoded bits a second, not 36,000).
+
 ## December 7, 2026 — NGS: CCSDS channel coding for the Meteor and GOES decoders
 
 - `station/ccsds/`: the first part of the project's own Meteor LRPT decoder, shared later with GOES HRIT, written

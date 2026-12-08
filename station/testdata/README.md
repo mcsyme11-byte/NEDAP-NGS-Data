@@ -11,6 +11,8 @@ transmitters they hear) are never shared.
 | File | For | Source | Licence | SHA-256 | Checked |
 |---|---|---|---|---|---|
 | `modes1.bin` | ADS-B (2 MHz, cu8) | GitHub antirez/dump1090, `testfiles/modes1.bin` | BSD-3-Clause | `3a33e160…60d5fb3094` | Dec 7, 2026 |
+| `meteor-n2-4-2.4s.cu8` | Meteor LRPT: 2.4 s of a real Meteor-M N2-4 pass (Nov 21, 2026), 1.024 MS/s, the signal 150 kHz above the tuned frequency | GitHub RodeanAzari/ccsds-meteor-lrpt-receiver, `data/samples/`, commit `7893738e` (© 2026 Rodean Azari) | MIT | `9773c9ab…c3c8dd3314b1` | Dec 8, 2026 |
+| `meteor-n2-4-satdump.cadu` | SatDump 1.2.2's 20 frames from that recording, to compare ours with | the same | MIT | `76a09ecd…444b87a15` | Dec 8, 2026 |
 
 `python3 station/testdata/fetch.py` downloads them and checks each checksum (the full checksums are in the
 script). Tests that need a recording are skipped when it is not here.

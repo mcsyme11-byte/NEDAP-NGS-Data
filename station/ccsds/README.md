@@ -14,8 +14,9 @@ are unchanged in later issues, to confirm against Issue 5). Python 3.11 or later
 
 | File | What it does |
 |---|---|
-| `ngs_ccsds/coding.py` | The rate 1/2 convolutional code (constraint length 7, G1 = 171 and G2 = 133 octal, G2 inverted as CCSDS sends it, or not), a streaming soft-decision Viterbi decoder, the pseudo-randomizer (x^8 + x^7 + x^5 + x^3 + 1), and the sync marker search (1ACFFC1D, either polarity) |
+| `ngs_ccsds/coding.py` | The rate 1/2 convolutional code (constraint length 7, G1 = 171 and G2 = 133 octal, G2 inverted as CCSDS sends it, or not), a streaming soft-decision Viterbi decoder, the pseudo-randomizer (x^8 + x^7 + x^5 + x^3 + 1), NRZ-M differential coding (Meteor), and the sync marker search (1ACFFC1D, either polarity) |
 | `ngs_ccsds/rs.py` | The Reed-Solomon (255,223) code: the field on x^8 + x^7 + x^2 + x + 1, roots alpha^(11 j) for j = 112 ... 143, the dual-basis conversion, interleaving of depth I, an encoder (for tests) and a decoder that corrects up to 16 wrong bytes per codeword and reports any codeword it cannot correct |
+| `ngs_ccsds/viterbi.c`, `cviterbi.py` | The same Viterbi decoder in C, built with the system's C compiler on first use (into `~/.cache/ngs/build`) and loaded with ctypes; it gives the same bits as the Python one (tested), about 18 times faster. Where no compiler is found, the Python decoder is used, with a note |
 | `ngs_ccsds/frames.py` | CADUs from decoded bits: finds a marker confirmed by another one or two CADUs later; once locked, follows the markers in either polarity, re-aligns after a bit slip or a gap, keeps the lock through markers hit by noise, and gives it up after 5 bad CADUs in a row; refuses a constant codeblock (decoded silence); derandomizes and corrects each CADU, and reports how many bytes were corrected in each codeword and whether its own marker was found |
 
 ## How it was checked (Dec 7, 2026)
@@ -27,6 +28,8 @@ are unchanged in later issues, to confirm against Issue 5). Python 3.11 or later
 | 1, 8 and 16 wrong bytes in every codeword, interleaving depths 1, 4 and 5; every count from 0 to 16 at depth 8, at the first and last bytes and in the check bytes | All corrected, and the counts right |
 | 17 to 80 wrong bytes in a codeword (30 trials) | All refused; never a wrong "correction" |
 | The randomizer's first 40 bits, against section 9.4 | Exact; period 255 |
+| The encoded sync marker, plain and after NRZ-M, against Friedt's Meteor-M2 paper and the ccsds-meteor-lrpt-receiver signal specification (added Dec 8, 2026) | All four exact |
+| Reed-Solomon in the conventional basis (Meteor), interleaved 4 times | Corrects; a block in one basis is not a codeword in the other |
 | The convolutional code's response to a single 1, against G1 and G2 | Exact |
 | Viterbi on a clean signal, whole and in blocks of 333 symbols | Exact |
 | Soft values that are not numbers, infinite or 1e308 | Errors only in the few bits around them |
@@ -38,7 +41,8 @@ are unchanged in later issues, to confirm against Issue 5). Python 3.11 or later
 | Identical CADUs holding the marker pattern 100 bytes in, then real ones | The false lock is given up; every real CADU read |
 | One CADU alone; the deframer used again after a flush | Read (it corrects); positions right |
 | 2 million random bits | No CADUs |
-| Speed on this workspace's processor (one core) | Viterbi about 170,000 bits a second (Meteor needs about 36,000 at 72,000 symbols a second); Reed-Solomon about 1.7 ms a codeword (Meteor needs about 18 a second) |
+| Speed on this workspace's processor (one core) | Viterbi about 170,000 bits a second in Python and 2.2 to 3 million in C (Meteor needs 72,000: two code bits a symbol at 72,000 symbols a second, rate 1/2; GOES about 464,000); Reed-Solomon about 1.7 ms a codeword (Meteor needs about 35 a second) |
+| The C decoder against the Python one: 30,000 bits at 1, 3 and 6 dB, blocks of 0 to 4097 symbols, bad values | The same bits |
 
 Each part was also broken on purpose (24 breaks: the field polynomial, the first root, the root step, a dual-basis
 bit, Forney's formula, the dual-basis conversion in the encoder, the randomizer's taps, G1 and G2 swapped, the G2
@@ -53,7 +57,7 @@ whose polarity flipped, were read as good CADUs (both are valid Reed-Solomon cod
 marker is missing were trusted wrongly); a bit slip or gap lost several good CADUs; repeated data holding a
 marker-like pattern could hold a false lock; one bad soft value spoiled the Viterbi decoder for good; positions were
 wrong after a flush; a lone CADU was never read. Also noted: in Python the Viterbi decoder is fast enough for Meteor
-but about 3 times too slow for GOES (to be moved to C, as planned), and it should always be fed in blocks, as the
+but about 3 times too slow for GOES (moved to C on Dec 8, 2026), and it should always be fed in blocks, as the
 station does: a whole pass at once would need several GB.
 
 To confirm for each satellite, against the operators' documents and a real recording (test level 3): whether its G2

@@ -73,7 +73,7 @@ def encode(bits, invert_g2=True, state=0):
     return out
 
 
-class Viterbi:
+class PyViterbi:
     """A streaming soft-decision decoder. process() takes soft symbols (any number) and returns the bits it has
     decided so far; flush() returns the rest."""
 
@@ -129,9 +129,58 @@ class Viterbi:
         return out
 
 
+def Viterbi(invert_g2=True):
+    """The C decoder (cviterbi.py) when it can be built, else the Python one: the same bits either way (tested)."""
+    from . import cviterbi
+    py = PyViterbi(invert_g2)
+    if cviterbi.available():
+        return _Cleaned(cviterbi.CViterbi(py.sign, TRACEBACK))
+    return py
+
+
+class _Cleaned:
+    """Bad soft values cleaned before the C decoder, as PyViterbi.process does."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    def process(self, soft):
+        soft = np.asarray(soft, dtype=np.float64)
+        if not np.all(np.isfinite(soft)) or np.any(np.abs(soft) > 1e6):
+            soft = np.clip(np.nan_to_num(soft, nan=0.0), -1e6, 1e6)
+        return self.inner.process(soft)
+
+    def flush(self):
+        return self.inner.flush()
+
+
 def decode(soft, invert_g2=True):
     v = Viterbi(invert_g2)
     return np.concatenate([v.process(soft), v.flush()])
+
+
+# --- NRZ-M (differential) coding --------------------------------------------------------------------------
+
+def nrzm_encode(bits, last=0):
+    """NRZ-M: a 1 is sent as a change of level, a 0 as no change: out[n] = in[n] XOR out[n-1]."""
+    b = np.asarray(bits, dtype=np.uint8)
+    return (np.bitwise_xor.accumulate(np.concatenate([[last], b])) [1:]).astype(np.uint8)
+
+
+class NrzmDecoder:
+    """The inverse, streaming: out[n] = in[n] XOR in[n-1]. Inverting every bit of the input leaves the output
+    unchanged (apart from the first bit), which is why a receiver with NRZ-M need not tell 0 from 180 degrees."""
+
+    def __init__(self):
+        self.last = 0
+
+    def process(self, bits):
+        b = np.asarray(bits, dtype=np.uint8)
+        if b.size == 0:
+            return b
+        out = b ^ np.concatenate([[self.last], b[:-1]]).astype(np.uint8)
+        self.last = int(b[-1])
+        return out
 
 
 # --- frame sync --------------------------------------------------------------------------------------------

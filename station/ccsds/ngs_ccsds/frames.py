@@ -44,14 +44,15 @@ class Cadu:
         return all(c >= 0 for c in self.corrected)
 
 
-def build(data, depth=4):
+def build(data, depth=4, dual=True):
     """The bytes of a CADU carrying 223 I data bytes (for tests: our own transmitter)."""
-    return coding.ASM + coding.derandomize(rs.encode(data, depth))
+    return coding.ASM + coding.derandomize(rs.encode(data, depth, dual))
 
 
 class Deframer:
-    def __init__(self, depth=4):
+    def __init__(self, depth=4, dual=True):
         self.depth = depth
+        self.dual = dual
         self.length = 8 * (4 + 255 * depth)          # bits from one marker to the next
         self.buf = np.zeros(0, dtype=np.uint8)
         self.base = 0                                 # stream position of buf[0]
@@ -184,7 +185,7 @@ class Deframer:
             self.stats['uncorrectable'] += 1
             return Cadu(self.base + p, inverted, b'\0' * (223 * self.depth), [-1] * self.depth, marker)
         block = coding.derandomize(np.packbits(bits).tobytes())
-        data, counts = rs.decode(block, self.depth)
+        data, counts = rs.decode(block, self.depth, self.dual)
         if any(c < 0 for c in counts):
             self.stats['uncorrectable'] += 1
         return Cadu(self.base + p, inverted, data, counts, marker)

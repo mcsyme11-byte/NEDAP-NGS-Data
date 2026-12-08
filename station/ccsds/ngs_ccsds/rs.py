@@ -6,7 +6,8 @@ The code (section 4.3):
 - generator g(x) = product of (x - alpha^(11 j)) for j = 112 ... 143 (E = 16: up to 16 wrong bytes corrected);
 - systematic: 223 data bytes, then 32 check bytes;
 - on the link, every byte is in the "dual basis" (Berlekamp) representation; the code itself is defined in the
-  conventional one. The two 8 x 8 bit matrices below are the standard's (section 4.3.9.3); each reproduces one of
+  conventional one. Meteor departs from this and sends the conventional representation (`dual=False`; read from
+  SatDump's Meteor pipeline and confirmed on a real Meteor-M N2-4 pass, ccsds-meteor-lrpt-receiver's signal-spec.md). The two 8 x 8 bit matrices below are the standard's (section 4.3.9.3); each reproduces one of
   Annex F's worked examples (tested);
 - interleaving depth I (1 to 5, or 8): codeword k holds the bytes k, k + I, k + 2I ... of a block of 255 I bytes.
   Meteor and GOES both use I = 4 (to confirm for each against the operators' documents).
@@ -85,6 +86,7 @@ def _table(rows):
 
 TO_DUAL = _table(_TO_DUAL_ROWS)
 TO_CONV = _table(_TO_CONV_ROWS)
+_SAME = np.arange(256, dtype=np.uint8)
 
 
 # --- encoding -----------------------------------------------------------------------------------------------
@@ -103,15 +105,18 @@ def encode_conventional(data):
     return bytes(data) + bytes(reg)
 
 
-def encode(data, depth=1):
-    """223 I bytes as sent (dual basis) -> the 255 I byte block with I interleaved codewords, as sent."""
+def encode(data, depth=1, dual=True):
+    """223 I bytes as sent -> the 255 I byte block with I interleaved codewords, as sent (in the dual basis, or with
+    dual=False the conventional one)."""
+    to_conv = TO_CONV if dual else _SAME
+    to_dual = TO_DUAL if dual else _SAME
     data = np.frombuffer(bytes(data), dtype=np.uint8)
     if data.size != K * depth:
         raise ValueError(f'need {K * depth} bytes')
     out = np.zeros(N * depth, dtype=np.uint8)
     for k in range(depth):
-        cw = encode_conventional(bytes(TO_CONV[data[k::depth]]))
-        out[k::depth] = TO_DUAL[np.frombuffer(cw, dtype=np.uint8)]
+        cw = encode_conventional(bytes(to_conv[data[k::depth]]))
+        out[k::depth] = to_dual[np.frombuffer(cw, dtype=np.uint8)]
     return out.tobytes()
 
 
@@ -199,19 +204,21 @@ def decode_conventional(cw):
     return bytes(cw), len(positions)
 
 
-def decode(block, depth=1):
-    """Corrects a block as received (dual basis, I interleaved codewords). Returns (the 223 I data bytes, the
-    number of bytes corrected in each codeword, -1 where one could not be corrected). Data from a codeword that
-    could not be corrected is returned as received."""
+def decode(block, depth=1, dual=True):
+    """Corrects a block as received (I interleaved codewords; dual basis unless dual=False). Returns (the 223 I data
+    bytes, the number of bytes corrected in each codeword, -1 where one could not be corrected). Data from a codeword
+    that could not be corrected is returned as received."""
     raw = np.frombuffer(bytes(block), dtype=np.uint8)
     if raw.size != N * depth:
         raise ValueError(f'need {N * depth} bytes')
     out = raw.copy()
     counts = []
     for k in range(depth):
-        fixed, n = decode_conventional(bytes(TO_CONV[raw[k::depth]]))
+        to_conv = TO_CONV if dual else _SAME
+        to_dual = TO_DUAL if dual else _SAME
+        fixed, n = decode_conventional(bytes(to_conv[raw[k::depth]]))
         counts.append(n)
         if fixed is not None:
-            out[k::depth] = TO_DUAL[np.frombuffer(fixed, dtype=np.uint8)]
+            out[k::depth] = to_dual[np.frombuffer(fixed, dtype=np.uint8)]
     data = np.concatenate([out[k * depth:(k + 1) * depth] for k in range(K)]) if depth > 1 else out[:K]
     return data.tobytes(), counts

@@ -69,6 +69,20 @@ class TestReedSolomon(unittest.TestCase):
                 self.assertEqual(y, 0)
         self.assertEqual(rs.GENERATOR, rs.GENERATOR[::-1])          # roots in inverse pairs: a palindrome
 
+    def test_conventional_basis(self):
+        r = random.Random(13)
+        data = bytes(r.randrange(256) for _ in range(223 * 4))
+        block = rs.encode(data, 4, dual=False)
+        for k in range(4):                                          # each codeword is a codeword as it stands
+            self.assertEqual(rs.syndromes(block[k::4]), [0] * 32)
+        b = bytearray(block)
+        for p in r.sample(range(len(b)), 40):
+            b[p] ^= 0x5A
+        got, counts = rs.decode(bytes(b), 4, dual=False)
+        self.assertEqual(got, data)
+        self.assertEqual(sum(counts), 40)
+        self.assertNotEqual(rs.decode(block, 4, dual=True)[1], [0] * 4)   # read in the other basis, it is not one
+
     def test_corrects_up_to_16_and_refuses_more(self):
         r = random.Random(2)
         for depth in (1, 4, 5):
@@ -119,6 +133,27 @@ class TestCoding(unittest.TestCase):
         self.assertEqual(list(inv), [0, 1, 0, 1, 0, 1])              # the G2 symbol inverted
         self.assertEqual(C.ASM, bytes.fromhex('1ACFFC1D'))
 
+    def test_encoded_marker_known_answers(self):
+        asm = np.unpackbits(np.frombuffer(C.ASM, dtype=np.uint8))
+        hx = lambda b: np.packbits(b).tobytes().hex().upper()  # noqa: E731
+        # J.-M. Friedt, "Decoding digital weather satellite images: the LRPT protocol from Meteor-M2": both polarities
+        self.assertEqual(hx(C.encode(asm, invert_g2=False)), '035D49C24FF2686B')
+        self.assertEqual(hx(1 - C.encode(asm, invert_g2=False)), 'FCA2B63DB00D9794')
+        # ccsds-meteor-lrpt-receiver, docs/signal-spec.md: the marker after NRZ-M, the last bit before it 0 or 1
+        self.assertEqual(hx(C.encode(C.nrzm_encode(asm, 0), invert_g2=False)), '03B10B02F33D2076')
+        self.assertEqual(hx(C.encode(C.nrzm_encode(asm, 1), invert_g2=False)), 'DAFEF4FD0CC2DF89')
+
+    def test_nrzm(self):
+        self.assertEqual(list(C.nrzm_encode([1, 0, 1, 1, 0, 0, 1])), [1, 1, 0, 1, 1, 1, 0])   # a 1 is a change
+        rng = np.random.default_rng(12)
+        bits = rng.integers(0, 2, 1000).astype(np.uint8)
+        coded = C.nrzm_encode(bits)
+        d = C.NrzmDecoder()
+        out = np.concatenate([d.process(coded[i:i + 77]) for i in range(0, coded.size, 77)])
+        self.assertTrue(np.array_equal(out, bits))
+        d = C.NrzmDecoder()
+        self.assertTrue(np.array_equal(d.process(1 - coded)[1:], bits[1:]))   # every bit inverted: the same after the first
+
     def test_viterbi_clean_and_in_blocks(self):
         rng = np.random.default_rng(3)
         bits = rng.integers(0, 2, 5000).astype(np.uint8)
@@ -128,6 +163,37 @@ class TestCoding(unittest.TestCase):
             v = C.Viterbi(invert)
             parts = [v.process(soft[i:i + 333]) for i in range(0, soft.size, 333)] + [v.flush()]
             self.assertTrue(np.array_equal(np.concatenate(parts), bits))
+
+    def test_c_decoder_gives_the_same_bits(self):
+        from ngs_ccsds import cviterbi
+        if not cviterbi.available():
+            self.skipTest('no C compiler here')
+        rng = np.random.default_rng(14)
+        for ebn0_db in (1.0, 3.0, 6.0):
+            bits = rng.integers(0, 2, 30000).astype(np.uint8)
+            soft = (1.0 - 2.0 * C.encode(bits)) + rng.normal(0, sqrt(1 / 10 ** (ebn0_db / 10)), 60000)
+            soft[[100, 5001, 30000]] = [np.nan, np.inf, -1e300]
+            outs = []
+            for v in (C.PyViterbi(), C.Viterbi()):
+                parts, i = [], 0
+                for size in [1, 2, 3, 333, 0, 4097, 7] * 2000:            # blocks of every awkward size
+                    if i >= soft.size:
+                        break
+                    parts.append(v.process(soft[i:i + size]))
+                    i += size
+                outs.append(np.concatenate(parts + [v.flush()]))
+            self.assertEqual(outs[0].size, 30000)
+            self.assertTrue(np.array_equal(outs[0], outs[1]), ebn0_db)
+        self.assertIsInstance(C.Viterbi(), C._Cleaned)
+
+    def test_python_decoder_when_c_cannot_be_built(self):
+        from ngs_ccsds import cviterbi
+        saved = cviterbi._lib, cviterbi._tried
+        cviterbi._lib, cviterbi._tried = None, True
+        try:
+            self.assertIsInstance(C.Viterbi(), C.PyViterbi)
+        finally:
+            cviterbi._lib, cviterbi._tried = saved
 
     def test_viterbi_survives_bad_values(self):
         rng = np.random.default_rng(9)

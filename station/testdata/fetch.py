@@ -17,6 +17,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = {
     'modes1.bin': ('https://raw.githubusercontent.com/antirez/dump1090/master/testfiles/modes1.bin',
                    '3a33e16025da8669149c780075950b4e908ca036ea21f9583c113f60d5fb3094', 'BSD-3-Clause'),
+    # a real Meteor-M N2-4 pass (Nov 21, 2026), 2.4 s at 1.024 MS/s, tuned 150 kHz below the signal; and SatDump's
+    # frames for it. From ccsds-meteor-lrpt-receiver (Rodean Azari), pinned to one commit
+    'meteor-n2-4-2.4s.cu8': ('https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/7893738e4e6072228c50c06fd72260db5eb42329/data/samples/2026-11-21T195100Z_meteor-m2-4_2.4s.cu8',
+                             '9773c9abe9f5fb9f28852d783cd7b8d32879a01cb953b1ca654bc3c8dd3314b1', 'MIT'),
+    'meteor-n2-4-satdump.cadu': ('https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/7893738e4e6072228c50c06fd72260db5eb42329/data/samples/2026-11-21T195100Z_satdump.cadu',
+                                 '76a09ecd78ae5ba387caaf77d9f7a7e37a1b8d8a94cea848d62881e444b87a15', 'MIT'),
 }
 
 
