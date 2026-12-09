@@ -2,6 +2,14 @@
 
 # Change log
 
+## December 9, 2026 — NGS: radio serials need a letter
+
+- Found in librtlsdr (`verbose_device_search`, used by `rtl_sdr`, `rtl_fm` and `rtl_test` for `-d`): a serial of
+  digits only is read first as a device number, so `-d 00000001` opens whichever radio is second in the list. The
+  scheduler now refuses a radio named with digits only (with a test); the settings example and the GOES service use
+  the serials proposed to Build & Install, `NGS-R1` to `NGS-R6`; `station/README.md`, "Settings", states the rule.
+- The sample rates in build guide 1, step 10, checked against each program: all right.
+
 ## December 8, 2026 — NGS: build guide 1 updated for the radio settings
 
 - `docs/build/1-bench-build.md`: labels and serials for six radios (R5 ADS-B and R6 meteor radar with the additions);

@@ -56,3 +56,9 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 The settings are described in [`config.example.toml`](config.example.toml). Settings that differ per station,
 including the station's position (which pass prediction and the receiving software need), stay in
 `station/config.local.*` on the station only. That pattern is in `.gitignore` and is never committed.
+
+**Radios are opened by serial, and every serial contains a letter** (found Dec 9, 2026, in librtlsdr's
+`verbose_device_search`, which `rtl_sdr`, `rtl_fm` and `rtl_test` use for `-d`): the text after `-d` is read first as
+a device number, so a serial of digits only, such as `00000001`, opens whichever radio has that place in the list, which
+can change between boots. The serials proposed to Build & Install for build guide 1, step 5 (Dec 9, 2026) are `NGS-R1` to
+`NGS-R6`; the scheduler refuses a radio named with digits only.

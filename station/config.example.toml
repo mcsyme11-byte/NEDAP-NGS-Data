@@ -35,7 +35,9 @@ report_failed = true             # a failed pass is reported to <inbox>/failed/ 
 
 # [[schedule.chain]]
 # name = "meteor"
-# radio = "radio2"                 # one recording per radio at a time
+# radio = "NGS-R2"                 # the radio's serial (build guide 1, step 5); one recording per radio at a time.
+#                                  # It must contain a letter: rtl_sdr -d reads a serial of digits only as a device
+#                                  # number and opens whichever radio has that place in the list.
 # frequencies = { 57166 = 137.9e6, 59051 = 137.9e6 }   # NORAD number = Hz; check each before use (docs/SOURCES.md)
 # min_elevation = 20
 # margin_s = 30                    # start before the rise, stop after the set
@@ -46,13 +48,13 @@ report_failed = true             # a failed pass is reported to <inbox>/failed/ 
 #
 # [[schedule.chain]]
 # name = "iss-sstv"                # only inside the announced ARISS events below
-# radio = "radio3"
+# radio = "NGS-R3"
 # frequencies = { 25544 = 145.8e6 }
 # priority = 1                     # goes before the packet listening on the same radio
 # events_only = true
 #
 # [schedule.idle]                  # listening while a radio is free; stopped for that radio's recordings
-# radio3 = "sh -c 'rtl_sdr -d {radio} -f 145825000 -s 240000 - | python3 -m ngs_aprs --iq 240000 - --quiet --count-to /home/ngs/ngs/inbox'"
+# NGS-R3 = "sh -c 'rtl_sdr -d {radio} -f 145825000 -s 240000 - | python3 -m ngs_aprs --iq 240000 - --quiet --count-to /home/ngs/ngs/inbox'"
 #
 # [[schedule.event]]               # kept by hand from each ARISS announcement
 # chain = "iss-sstv"

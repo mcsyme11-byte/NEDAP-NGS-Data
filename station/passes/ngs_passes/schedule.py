@@ -75,6 +75,10 @@ class Chain:
     def __post_init__(self):
         if not self.name or not self.radio:
             raise ValueError('a chain needs a name and a radio')
+        if self.radio.isdigit():
+            raise ValueError(f'chain {self.name}: radio {self.radio!r} is digits only; rtl_sdr -d reads that as a device '
+                             'number, not a serial, and opens whichever radio has that place in the list; give the '
+                             'radio a serial with a letter (for example NGS-R2)')
         if not self.frequencies:
             raise ValueError(f'chain {self.name}: no satellites')
         for k, v in self.frequencies.items():

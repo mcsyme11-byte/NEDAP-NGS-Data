@@ -153,6 +153,8 @@ mode = "PD120"
             S.chains_from_settings(orphan)
         with self.assertRaises(ValueError):
             S.Chain('a', 'r', {})
+        with self.assertRaises(ValueError):                 # rtl_sdr -d would read it as a device number
+            S.Chain('a', '00000002', {1: 1e6})
 
 
 def chain_writing(folder_word='{output}', record_extra='', min_record_s=60, decode=True):
