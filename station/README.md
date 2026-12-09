@@ -34,7 +34,8 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
    handoff of Dec 8, 2026, item 3), to replace the estimate in `docs/RETENTION.md`.
 3. The receiving set-up for each radio (GOES full time; Meteor; the ISS; SatNOGS) with the proven decoders, at the
    bench build; each of the project's decoders then runs beside its proven one until the developer approves the
-   switch. Failed passes already reach the station's status (`failed_passes_24h`).
+   switch. Failed passes already reach the station's status (`failed_passes_24h`). Then, through NGS General and
+   Data & Publishing, the Data Updates handoff for an "NGS" entry in NEDAP's `dev/data_jobs.json`.
 4. The meteor radar and the sky camera, once the developer approves their mock-ups. (Every program of the decided
    order is written: ADS-B, APRS, SSTV, pass prediction and scheduling, Meteor LRPT and GOES HRIT.)
 
