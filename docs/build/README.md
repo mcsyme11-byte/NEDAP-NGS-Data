@@ -8,7 +8,7 @@ nothing that could place the station.
 
 | Guide | Stage | Status |
 |---|---|---|
-| [1. The bench build](1-bench-build.md) | The station computer, the radios, the software, and each chain tested with its antenna on a stand | Written Dec 7, 2026 |
+| [1. The bench build](1-bench-build.md) | The station computer, the radios, the software, and each chain tested with its antenna on a stand | Written Dec 7, 2026; updated Dec 8, 2026 |
 | 2. The ground assembly | The mast, the antennas and amplifiers on it, the sealed boxes, the cable ends | To write before that stage |
 | 3. Installation day | The mast on the wall, the cable run, the wall entry and grounding (private repository) | To write before that stage |
 | 4. The additions | ADS-B, the meteor radar and the sky camera | To write once their parts are approved |

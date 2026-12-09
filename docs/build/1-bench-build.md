@@ -2,7 +2,7 @@
 
 # Build guide 1: the bench build
 
-Written Dec 7, 2026. The first job once the parts arrive: the station computer, the radios and the software set up on
+Written Dec 7, 2026; updated Dec 8, 2026 (six radio labels and the USB ports, the radio's name as the V4L, step 10: each radio's settings). The first job once the parts arrive: the station computer, the radios and the software set up on
 a desk, then each receiving chain tested with its antenna on a stand, all before anything goes on the house. Each step
 ends with a **check**; a step is done only when its check passes. If a check fails, stop and note what was seen.
 
@@ -15,7 +15,7 @@ Test logs with times go in the private repository.
   supply (`station/DESIGN.md`, "Shared set-up", decided Dec 7, 2026).
 - For the one-time setup only: a USB stick of 8 GB or more (it is erased), a screen with an HDMI input and a USB
   keyboard. After setup the computer runs without them.
-- The four RTL-SDR Blog V4L radios, the two external bias tees and their 5 V supply, the F-to-SMA adapters and short
+- The four RTL-SDR Blog V4L radios (six once the additions are bought, with a powered USB 3 hub), the two external bias tees and their 5 V supply, the F-to-SMA adapters and short
   SMA jumpers, a few short lengths of RG6 with connectors fitted (for the bench).
 - The antennas and their amplifiers (LNAs).
 - The developer's computer on the home network, to log in from, and a network cable to the router (or the powerline
@@ -26,7 +26,7 @@ Test logs with times go in the private repository.
 
 1. **A bias tee is turned on only when an amplifier (LNA) or the dish feed is connected.** Never with an antenna
    connected straight to the radio: the QFH and the EggNOGS loops are a DC short, and a bias tee into a short for a long
-   time can permanently damage the radio (RTL-SDR Blog, V4 guide).
+   time can permanently damage the radio (RTL-SDR Blog, V4 and V4L guides).
 2. **Coax is connected and disconnected only with the bias tees off** and the external 5 V supply unplugged.
 3. Outdoor tests only on a dry day, with the stand weighed down against wind, and nothing near power lines.
 
@@ -95,7 +95,7 @@ sudo apt install -y chrony
 
 ## Step 4: the radio driver
 
-Exactly as the RTL-SDR Blog V4 guide gives it (checked Dec 7, 2026): remove the old driver, build the current one,
+Exactly as the RTL-SDR Blog V4 and V4L guides give it (checked Dec 7 and Dec 8, 2026): remove the old driver, build the current one,
 and block the TV driver that otherwise takes the radios and turns their bias tees on.
 
 ```
@@ -113,8 +113,8 @@ echo 'blacklist dvb_usb_rtl28xxu' | sudo tee --append /etc/modprobe.d/blacklist-
 sudo reboot
 ```
 
-**Check:** with **one** radio plugged in, `rtl_test -t` names the radio as a Blog V4 and reports no "PLL not locked".
-Stop it with Ctrl+C.
+**Check:** with **one** radio plugged in, `rtl_test -t` lists it as `RTLSDRBlog, Blog V4L` and reports no "PLL not
+locked". Stop it with Ctrl+C.
 
 ## Step 5: one serial number per radio
 
@@ -127,15 +127,29 @@ plugged in** at a time:
 | R2 | 00000002 | Meteor (QFH) |
 | R3 | 00000003 | ISS (EggNOGS 145.9 MHz) |
 | R4 | 00000004 | SatNOGS (EggNOGS 436.5 MHz) |
+| R5 | 00000005 | ADS-B (1090 MHz), with the additions |
+| R6 | 00000006 | Meteor radar (FM Yagi), with the additions |
 
 ```
 rtl_eeprom -d 0 -s 00000001      # answer y; then unplug and plug the radio back in
 ```
 
-Only the serial is changed: the manufacturer and product strings are never touched, because the driver reads them to
-recognise a V4 (RTL-SDR Blog, V4 guide). Put the label on the radio and on its cable.
+Only the serial is changed: the manufacturer and product strings (`RTLSDRBlog`, `Blog V4L`) are never touched,
+because the driver reads them to recognise the radio (RTL-SDR Blog, V4L guide). Put the label on the radio and on its
+cable. The station's programs open each radio by its serial (`-d 00000001`), not by its place in the list, which can
+change after a restart.
 
-**Check:** with all four plugged in, one per USB port, `rtl_test` lists four devices with serials 00000001 to
+Where each radio plugs in (decided Dec 8, 2026, with the drawing set):
+
+| Port on the mini PC | First build (four radios) | With the additions (six radios) |
+|---|---|---|
+| USB-A 1, 2 and 3 | R1, R2 and R3, each by a short USB extension | The same |
+| USB-C (with a USB-C to USB-A adapter) | R4 | The powered USB 3 hub, carrying R4, R5 and R6 |
+
+R1, the GOES radio, runs all the time at the highest sample rate, so it keeps a port of its own. Before relying on the
+USB-C port, confirm on the computer bought that it carries data (some carry only power or a screen).
+
+**Check:** with all four plugged in as in the table, `rtl_test` lists four devices with serials 00000001 to
 00000004, and `sudo dmesg | grep -i over-current` prints nothing.
 
 ## Step 6: the amplifiers and their power
@@ -206,16 +220,57 @@ jumpers. One chain at a time, in this order:
    official Docker image installed and the station registered as `station/DESIGN.md` says (position rounded to one decimal or coarser,
    `docs/PRIVACY.md`). **Check:** a first test observation is scheduled and shows a waterfall on the SatNOGS network.
 
+## Step 10: each radio's settings
+
+Each radio's working **gain** and **sample rate** are found with its antenna, during or right after its test in
+step 9, and written in the private test log. The station's programs are set from them (by the station software's
+set-up, `station/config.example.toml` and `station/goes/systemd/ngs-goes.service`).
+
+**Sample rate** (how many samples a second the radio reads): start from the value the station's programs use.
+
+| Radio | Chain | Sample rate to test | Where it is used |
+|---|---|---|---|
+| R1 | GOES | 2,400,000 | `station/goes/systemd/ngs-goes.service` |
+| R2 | Meteor | 1,024,000 | The Meteor chain in `station/config.example.toml` |
+| R3 | ISS (packet radio and SSTV) | 240,000 | The ISS chain and idle listening in `station/config.example.toml` |
+| R4 | SatNOGS | The value the SatNOGS client's set-up uses | The SatNOGS client's settings |
+| R5 | ADS-B (additions) | 2,400,000 | `station/adsb/README.md` |
+| R6 | Meteor radar (additions) | Set when the echo logger is written | `station/` |
+
+**Gain** (how much the radio amplifies before sampling), found by these rules:
+
+1. Use only the gain values the radio lists: `rtl_test -d <serial>` prints them on its "Supported gain values" line.
+2. Always set the gain by hand (`-g`). Without `-g` the radio uses automatic gain, which is not used at the station.
+3. Start at a middle value (about 30 dB), then raise it one listed step at a time, watching the chain's measure:
+   SatDump's SNR for GOES and Meteor; for ISS and SatNOGS, the signal against the noise floor in the waterfall.
+4. Stop at the first step where the measure no longer improves, or where the noise floor rises as much as the
+   signal, or where false signals appear across the band (the radio overloaded). Go back one step: that is the
+   working gain.
+5. With an amplifier (LNA) in front of the radio, the working gain is usually lower than without one.
+
+| Radio | Chain | Sample rate | Working gain (dB) | Bias tee | Measure at that gain |
+|---|---|---|---|---|---|
+| R1 | GOES | | | External, BT-1 | |
+| R2 | Meteor | | | Radio's own, on | |
+| R3 | ISS | | | External, BT-3 | |
+| R4 | SatNOGS | | | Radio's own, on | |
+
+**Check:** the table is filled in the private test log for the four radios; then all four run together at their
+sample rates for 10 minutes, each in its own terminal (`rtl_test -d <serial> -s <sample rate>`), and none reports
+lost samples. The values are then sent to the station software's set-up by handoff.
+
 ## When it is done
 
-All nine checks passed, the readings and versions are in the private test log, and the developer has looked at the
+All ten checks passed, the readings and versions are in the private test log, and the developer has looked at the
 first pictures. Next is build guide 2, the outdoor ground assembly (the mast, the antennas on it and the sealed boxes),
 written before that work starts.
 
 ## Sources
 
 - RTL-SDR Blog, V4 user guide (driver install, the bias tee's 4.5 V and 180 mA, the warning about DC-shorted
-  antennas, the EEPROM strings), checked Dec 7, 2026.
+  antennas, the EEPROM strings), checked Dec 7, 2026; RTL-SDR Blog, V4L (Lite) user guide (the same driver install
+  on Debian, the EEPROM strings `RTLSDRBlog` and `Blog V4L`, IF AGC not used, the 4.5 V bias tee up to 180 mA),
+  checked Dec 8, 2026.
 - Debian, "Getting Debian" and the installation guide for amd64 (netinst image, guided partitioning, task
   selection); Docker Hub, `librespace/satnogs-client` (images for linux/amd64), checked Dec 7, 2026. The firmware
   keys and the name of the power setting differ by maker and are checked on the computer bought.

@@ -2,6 +2,14 @@
 
 # Change log
 
+## December 8, 2026 — NGS: build guide 1 updated for the radio settings
+
+- `docs/build/1-bench-build.md`: labels and serials for six radios (R5 ADS-B and R6 meteor radar with the additions);
+  which USB port each radio uses (R1 to R3 on the mini PC's USB-A ports; R4 on its USB-C port, and the powered hub
+  there for R4 to R6 with the additions); programs open radios by serial; the radio named as the V4L throughout, with
+  its EEPROM strings and user guide; new step 10, each radio's working gain and sample rate found by set rules and
+  recorded for the station software's set-up, with a 10-minute test of all four radios together.
+
 ## December 8, 2026 — NGS: the false-colour picture is the main GOES picture
 
 - `docs/RETENTION.md`: `full-disk-fc` (bands 2 and 13) is made by the station's decoder since Dec 8, 2026 and is the
