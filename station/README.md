@@ -30,6 +30,8 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
    and its service file are written, Dec 8, 2026), the GOES radio's serial and gain in `goes/systemd/ngs-goes.service`,
    and installing the services.
 2. ADS-B: the hourly statistics once ISED answers; the side-by-side run with readsb at the bench build.
+   After the first week of uploads: the measured size of the `data` branch, reported to Data & Publishing (its
+   handoff of Dec 8, 2026, item 3), to replace the estimate in `docs/RETENTION.md`.
 3. The receiving set-up for each radio (GOES full time; Meteor; the ISS; SatNOGS) with the proven decoders, at the
    bench build; each of the project's decoders then runs beside its proven one until the developer approves the
    switch. Failed passes already reach the station's status (`failed_passes_24h`).
