@@ -2,6 +2,11 @@
 
 # Change log
 
+## December 10, 2026 — NGS: ISED acknowledged the ADS-B question
+
+- `docs/SOURCES.md`: ISED acknowledged the ADS-B question on Dec 10, 2026; the answer is awaited and nothing from
+  ADS-B is published until it comes.
+
 ## December 10, 2026 — The Finance chat
 
 - `CLAUDE.md`: the project's sixth chat, Finance (funding and grants for the station), added to the list of chats.
