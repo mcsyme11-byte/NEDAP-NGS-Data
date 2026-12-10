@@ -2,6 +2,10 @@
 
 # Change log
 
+## December 10, 2026 — The Finance chat
+
+- `CLAUDE.md`: the project's sixth chat, Finance (funding and grants for the station), added to the list of chats.
+
 ## December 9, 2026 — NGS: radio serials need a letter
 
 - Found in librtlsdr (`verbose_device_search`, used by `rtl_sdr`, `rtl_fm` and `rtl_test` for `-d`): a serial of
