@@ -2,7 +2,8 @@
 
 # Build guide 1: the bench build
 
-Written Dec 7, 2026; updated Dec 8, 2026 (six radio labels and the USB ports, the radio's name as the V4L, step 10: each radio's settings). The first job once the parts arrive: the station computer, the radios and the software set up on
+Written Dec 7, 2026; updated Dec 8, 2026 (six radio labels and the USB ports, the radio's name as the V4L, step 10: each radio's settings) and Dec 11, 2026 (serials
+NGS-R1 to NGS-R6). The first job once the parts arrive: the station computer, the radios and the software set up on
 a desk, then each receiving chain tested with its antenna on a stand, all before anything goes on the house. Each step
 ends with a **check**; a step is done only when its check passes. If a check fails, stop and note what was seen.
 
@@ -123,21 +124,23 @@ plugged in** at a time:
 
 | Label | Serial | Chain |
 |---|---|---|
-| R1 | 00000001 | GOES (dish) |
-| R2 | 00000002 | Meteor (QFH) |
-| R3 | 00000003 | ISS (EggNOGS 145.9 MHz) |
-| R4 | 00000004 | SatNOGS (EggNOGS 436.5 MHz) |
-| R5 | 00000005 | ADS-B (1090 MHz), with the additions |
-| R6 | 00000006 | Meteor radar (FM Yagi), with the additions |
+| R1 | NGS-R1 | GOES (dish) |
+| R2 | NGS-R2 | Meteor (QFH) |
+| R3 | NGS-R3 | ISS (EggNOGS 145.9 MHz) |
+| R4 | NGS-R4 | SatNOGS (EggNOGS 436.5 MHz) |
+| R5 | NGS-R5 | ADS-B (1090 MHz), with the additions |
+| R6 | NGS-R6 | Meteor radar (FM Yagi), with the additions |
 
 ```
-rtl_eeprom -d 0 -s 00000001      # answer y; then unplug and plug the radio back in
+rtl_eeprom -d 0 -s NGS-R1        # answer y; then unplug and plug the radio back in
 ```
 
 Only the serial is changed: the manufacturer and product strings (`RTLSDRBlog`, `Blog V4L`) are never touched,
 because the driver reads them to recognise the radio (RTL-SDR Blog, V4L guide). Put the label on the radio and on its
-cable. The station's programs open each radio by its serial (`-d 00000001`), not by its place in the list, which can
-change after a restart.
+cable. The station's programs open each radio by its serial (`-d NGS-R1`), not by its place in the list, which can
+change after a restart. A serial must contain a letter: the radio tools first read `-d` as a place in the list if
+it can be read as a number, so a serial of digits only (such as `00000001`) would open whichever radio is in that
+place (librtlsdr, `verbose_device_search`; decided Dec 9, 2026). The label on each radio reads the same as its serial.
 
 Where each radio plugs in (decided Dec 8, 2026, with the drawing set):
 
@@ -149,8 +152,8 @@ Where each radio plugs in (decided Dec 8, 2026, with the drawing set):
 R1, the GOES radio, runs all the time at the highest sample rate, so it keeps a port of its own. Before relying on the
 USB-C port, confirm on the computer bought that it carries data (some carry only power or a screen).
 
-**Check:** with all four plugged in as in the table, `rtl_test` lists four devices with serials 00000001 to
-00000004, and `sudo dmesg | grep -i over-current` prints nothing.
+**Check:** with all four plugged in as in the table, `rtl_test` lists four devices with serials NGS-R1 to
+NGS-R4, and `sudo dmesg | grep -i over-current` prints nothing.
 
 ## Step 6: the amplifiers and their power
 

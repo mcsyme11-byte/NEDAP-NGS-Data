@@ -2,6 +2,12 @@
 
 # Change log
 
+## December 11, 2026 — NGS: radio serials with a letter in build guide 1
+
+- `docs/build/1-bench-build.md`, step 5: the serials are `NGS-R1` to `NGS-R6` (were `00000001` to `00000006`), since
+  the radio tools read a serial of digits only as a place in the device list; the command, the check and the rule
+  updated, matching `station/config.example.toml` and `ngs-goes.service`.
+
 ## December 10, 2026 — NGS: ISED acknowledged the ADS-B question
 
 - `docs/SOURCES.md`: ISED acknowledged the ADS-B question on Dec 10, 2026; the answer is awaited and nothing from
