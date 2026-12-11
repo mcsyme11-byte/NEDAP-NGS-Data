@@ -68,6 +68,11 @@ schedule kept by hand from the announcements.**
 
 ### 3. The ISS (2 m eggbeater, radio 3, external bias tee)
 
+- **Front end (changed Dec 11, 2026):** a GPIO Labs 144–148 MHz bandpass filter, then the RTL-SDR Blog Wideband LNA V2
+  (about 20 dB at 145 MHz, not stated by its maker: **to confirm**), in place of the SAWbird+ 2m (40 dB). The amplifier
+  is powered by the external bias tee (BT-3); radio 3's own bias tee stays off. Its RF gain is chosen again at the
+  bench build for the lower amplifier gain; nothing else in the ISS programs changes.
+
 - **When:** only during announced ARISS SSTV events, kept by hand in `station/config.local.*` (start, end, frequency,
   mode). Outside events, radio 3 listens to the packet frequency.
 - **Frequencies differ between events, so each event is checked when it is announced:** AMSAT-UK describes the

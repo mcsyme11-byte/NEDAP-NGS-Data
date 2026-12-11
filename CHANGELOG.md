@@ -2,6 +2,15 @@
 
 # Change log
 
+## December 11, 2026 — NGS: the ISS front end and the sky-quality sensor (NGS General's handoff)
+
+- `station/DESIGN.md`: the ISS chain's new front end (a 144–148 MHz bandpass filter and the Wideband LNA V2 in place
+  of the SAWbird+ 2m); radio 3's own bias tee stays off and its RF gain is chosen again at the bench build; the ISS
+  programs need no change.
+- `station/RESEARCH.md`: the sky-quality sensor (TSL2591) checked before its program is written: its gains,
+  integration times and lux equation, the conversion to magnitudes per square arcsecond, and its limit: readings
+  down to about 20 mag/arcsec2, a darker sky written as "darker than 20".
+
 ## December 11, 2026 — NGS: sky brightness in the privacy rules
 
 - `docs/PRIVACY.md`: the planned sky-quality sensor's readings, if published, carry the date and hour only and are

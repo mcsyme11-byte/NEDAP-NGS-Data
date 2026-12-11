@@ -176,6 +176,25 @@ CC BY-NC-SA 4.0: we learn from it and cite it, and copy nothing from it into the
 - **Radar:** a spectrogram of a narrow band around the distant carrier; an echo is a short rise above the noise.
   Tested against hand-marked echoes, then counts compared with published radio meteor counts (RMOB) on shower nights.
 - **Sky camera:** designed when its parts are in hand (`DESIGN.md`, "The additions").
+- **Sky-quality sensor (decided Dec 11, 2026: an Adafruit TSL2591 on the sky camera's Raspberry Pi, over I2C; written
+  with the sky camera's program, after the first order).** Facts checked Dec 11, 2026:
+  - The TSL2591 (ams datasheet, Apr 2013): gain 1x, 25x, 428x or 9876x; integration 100 to 600 ms in 100 ms steps; at
+    most 36,863 counts at 100 ms and 65,535 at 200 ms and more; a dark count of up to 25. Adafruit's library turns the
+    two channels (full spectrum CH0, infrared CH1) into lux with counts per lux = time (ms) x gain / 408 and
+    lux = max(CH0 - 1.64 CH1, 0.59 CH0 - 0.86 CH1) / counts per lux, and notes that the value is not calibrated.
+  - Sky brightness: L (cd/m2) = 108,000 x 10^(-0.4 m), so m = -2.5 log10(L / 108,000), with m in magnitudes per square
+    arcsecond (Unihedron's conversion). The constant depends on the sky's colour (between about 111,000 and 143,000
+    for real skyglow; Bara and others, 2020), one reason every value is shown as an estimate.
+  - The sensor measures illuminance (lux), not the sky's luminance: for a sensor that sees the whole sky with a
+    cosine response, L = E / pi. Its real field of view, and any window or hood in the housing, change this:
+    **to confirm** on the station (against a phone app or a borrowed meter on a few clear nights).
+  - **Its limit:** at 600 ms and 9876x there are 14,524 counts per lux. A sky of 20.0 mag/arcsec2 gives about 49
+    counts, twice the dark count; a truly dark sky (21.8) gives about 9, inside the dark noise. So readings are kept
+    down to about 20 mag/arcsec2, and a darker sky is written as "darker than 20" rather than as a number (to confirm
+    with the sensor's own dark count, measured with it covered).
+  - The plan: at night, read at 600 ms and 9876x; a reading at the maximum count is saturation (twilight, the Moon,
+    bright cloud) and is skipped; the value and its time (date and hour only, as for every published time) are written
+    for Data & Publishing, and decide which of the camera's night images are kept.
 
 ## 4. The plan (approved by the developer on Dec 7, 2026; open to change)
 
