@@ -2,6 +2,11 @@
 
 # Change log
 
+## December 11, 2026 — NGS: sky brightness in the privacy rules
+
+- `docs/PRIVACY.md`: the planned sky-quality sensor's readings, if published, carry the date and hour only and are
+  labelled as an estimate (decided Dec 11, 2026).
+
 ## December 11, 2026 — NGS: the ISS amplifier changed in the bench build
 
 - `docs/build/1-bench-build.md`, step 6: the ISS chain's SAWbird+ 2m (no longer sold) becomes the RTL-SDR Blog

@@ -28,6 +28,10 @@ out. In practice:
   links the station's SatNOGS page. The link is added only once the position entered in SatNOGS has been checked as
   rounded, and the station's name there contains no place name.
 - **Photos of the station** show the hardware only: no house, street, skyline, mountain or landmark.
+- **Sky brightness** (planned addition, decided Dec 11, 2026): the sky-quality sensor's readings, if published, are
+  values in magnitudes per square arcsecond with the date and hour only, labelled as an estimate (the sensor is not
+  calibrated), with no coordinates, place names or horizon views beside them. How they are shown on the NGS page is
+  set from a mock-up the developer approves, when the page sections for the additions are planned.
 - **No local details** in commit messages, documents or file names (no place names, street names or local weather
   references).
 
