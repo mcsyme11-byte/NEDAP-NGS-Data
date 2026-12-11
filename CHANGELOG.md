@@ -2,6 +2,11 @@
 
 # Change log
 
+## December 11, 2026 — NGS: the ISS amplifier changed in the bench build
+
+- `docs/build/1-bench-build.md`, step 6: the ISS chain's SAWbird+ 2m (no longer sold) becomes the RTL-SDR Blog
+  Wideband LNA V2 with a 144–148 MHz filter between the antenna and the amplifier (decided Dec 11, 2026).
+
 ## December 11, 2026 — NGS: radio serials with a letter in build guide 1
 
 - `docs/build/1-bench-build.md`, step 5: the serials are `NGS-R1` to `NGS-R6` (were `00000001` to `00000006`), since

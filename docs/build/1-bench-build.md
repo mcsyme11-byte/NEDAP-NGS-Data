@@ -164,14 +164,17 @@ to the amplifier's input:
 |---|---|---|
 | Meteor (R2, SAWbird NOAA) | Its radio's bias tee | `rtl_biast -d <index of R2> -b 1` |
 | SatNOGS (R4, Uputronics preamp) | Its radio's bias tee | `rtl_biast -d <index of R4> -b 1` |
-| ISS (R3, SAWbird+ 2m) | External bias tee on the 5 V supply | Plug in the 5 V supply |
+| ISS (R3, RTL-SDR Blog Wideband LNA V2 with a 144–148 MHz filter) | External bias tee on the 5 V supply | Plug in the 5 V supply |
 | GOES (R1, dish feed) | External bias tee on the 5 V supply | Plug in the 5 V supply |
+
+On the ISS chain the 144–148 MHz filter goes between the antenna and the amplifier's input, so FM broadcast and
+other strong signals are removed before they reach the amplifier.
 
 The index of a radio is its position in the `rtl_test` list. Turn each radio bias tee off again with `-b 0` before
 disconnecting anything.
 
-**Check:** each SAWbird's power light comes on when its power is turned on. The Uputronics preamp and the dish feed
-have no light to look at; they are confirmed in step 9, where their signal must appear. Note what was seen in the
+**Check:** the SAWbird NOAA's power light comes on when its power is turned on. The Wideband LNA V2, the Uputronics
+preamp and the dish feed are confirmed in step 9, where their signal must appear. Note what was seen in the
 private test log. (The voltage at the far end of each long run is measured on installation day.)
 
 ## Step 7: SatDump
