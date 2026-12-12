@@ -2,6 +2,15 @@
 
 # Change log
 
+## December 11, 2026 — NGS: the sky camera's program (NGS General's handoff "programs to write while waiting")
+
+- `station/skycam/`: the sky camera's program for its Pi: exposure from the image's own brightness with day and night
+  apart, the lens and the 20° mask (never lowered), north-up web frames with no metadata, the latest frame, hourly and
+  nightly timelapses, keograms, star trails, and meteors (one-frame streaks; satellites and aircraft rejected). 30
+  tests on a made-up sky; 25 parts broken on purpose, each caught. Publishing is off: a starry all-sky picture shows the station's latitude, so the
+  developer decides first.
+- `station/radar/`: 26 tests (three more cases found by breaking the code on purpose).
+
 ## December 11, 2026 — NGS: the meteor-radar echo logger (NGS General's handoff "programs to write while waiting")
 
 - `station/radar/`: the echo logger for radio 6: power spectra of the FM channel only (the program never demodulated

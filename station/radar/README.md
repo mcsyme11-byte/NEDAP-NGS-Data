@@ -12,7 +12,7 @@ day), and tested on made-up signals; the first real checks are at the bench buil
 ```
 rtl_sdr -d NGS-R6 -f <tuned Hz> -s 250000 -g <gain> - | python3 -m ngs_radar - --config ../config.local.toml
 python3 -m ngs_radar recording.cu8 --start 2026-12-20T03:00:00Z --config ../config.local.toml
-python3 -m unittest discover -s tests          the tests (23)
+python3 -m unittest discover -s tests          the tests (26)
 ```
 
 The radio is tuned off the channel (for example 70 kHz below its middle), so the receiver's own centre spike stays
@@ -56,13 +56,17 @@ frequency), `references` (`[[lo, hi], ...]`), `start_db` (6), `end_db` (3), `min
 
 ## How it was checked
 
-23 tests (`tests/test_radar.py`) on made-up recordings: noise, a station's FM signal rising sharply and fading away
+26 tests (`tests/test_radar.py`) on made-up recordings: noise, a station's FM signal rising sharply and fading away
 (meteor echoes of 0.25 to 8 s), a steady signal (an aircraft), sparks across the whole span and a 3x step in gain.
 They check: noise alone gives nothing; three echoes found at their times (within 0.15 s), with their lengths, the
 stronger with the higher peak and each in its own hour across 03:00; a blip under 0.08 s and an echo 1 dB above the
-noise are not counted; sparks and the gain step give nothing; a long echo is counted apart and does not lift the
+noise, or one peaking at 5 dB (between the end and start levels), are not counted; the shortest-echo setting;
+sparks and the gain step give nothing; a long echo is counted apart and does not lift the
 baseline; a signal that stays becomes the baseline and a meteor on it is still found; the same echoes whatever the
 chunk size; an echo under way at the end is kept; the pictures; bad settings refused; the hours and minutes listened
 (across midnight too); only the 5 strongest pictures kept; nothing for the upload with a minute, the channel or a
 position, and PNGs with no text chunks; a line cut short by a power cut; the command end to end on an 8-bit
-recording; a silent pipe stopping with status 4. It handles 60 s of signal in 0.3 s here.
+recording; a silent pipe stopping with status 4, and slow samples keeping it going. It handles 60 s of signal in 0.3 s
+here. 16 parts were broken on purpose; 15 are caught (5 after new tests). The one not caught, taking the noise from
+the whole span instead of the reference bands, gives the same counts on these signals (the channel is under half of
+the span, so the median barely moves); the reference bands are kept because a real span may hold other signals.

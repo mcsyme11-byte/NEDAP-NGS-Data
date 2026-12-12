@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from datetime import datetime, timezone
 
@@ -89,12 +90,12 @@ class DetectorTest(unittest.TestCase):
         self.assertAlmostEqual(lg.seconds, 20, places=3)
 
     def test_meteor_echoes_are_found_with_their_times(self):
-        events = [('meteor', 5.0, 0.4, 6), ('meteor', 11.0, 2.0, 15), ('meteor', 16.0, 0.25, 5)]
+        events = [('meteor', 5.0, 0.4, 6), ('meteor', 11.0, 2.0, 15), ('meteor', 19.0, 0.25, 5)]
         found, _ = run(Scene(20, events))
         self.assertEqual(len(found), 3, found)
         for e, (_, start, length, _) in zip(found, events):
             self.assertEqual(e.kind, 'meteor')
-            self.assertLess(abs((e.start - T0).total_seconds() - start), 0.15)
+            self.assertLess(abs((e.start - T0).total_seconds() - start), 0.1)      # within two frames
             self.assertLess(e.duration_s, length + 0.3)
         self.assertGreater(found[1].peak_db, found[0].peak_db)        # the stronger echo has the higher peak
         self.assertEqual(found[0].hour, '2026-12-14T02')                # before 03:00
@@ -104,6 +105,17 @@ class DetectorTest(unittest.TestCase):
         found, _ = run(Scene(10, [('meteor', 5.0, 0.03, 30)]))         # under MIN_S even at full strength
         self.assertTrue(all(e.duration_s >= E.MIN_S for e in found))
         self.assertLessEqual(len(found), 1)
+
+    def test_an_echo_between_the_end_and_start_levels_is_not_counted(self):
+        found, _ = run(Scene(10, [('meteor', 5.0, 0.6, 1.2)]))         # a peak of about 5 dB: under the 6 dB start
+        self.assertEqual(found, [])
+        found, _ = run(Scene(10, [('meteor', 5.0, 0.6, 1.8)]))         # about 8 dB: counted
+        self.assertEqual(len(found), 1)
+
+    def test_the_shortest_echo_setting(self):
+        found, _ = run(Scene(10, [('meteor', 4.0, 0.03, 30), ('meteor', 7.0, 0.6, 10)]), min_s=0.15)
+        self.assertEqual(len(found), 1)                                 # the 0.03 s blip spans two frames at most
+        self.assertLess(abs((found[0].start - T0).total_seconds() - 7.0), 0.1)
 
     def test_a_faint_echo_under_the_threshold_is_missed(self):
         found, _ = run(Scene(10, [('meteor', 5.0, 0.5, 0.8)]))         # about 1 dB above the noise
@@ -207,7 +219,7 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(b, {'2026-12-15T00': 60.0})
 
     def test_only_the_strongest_pictures_are_kept(self):
-        peaks = [8, 20, 9, 15, 11, 30, 7, 25]
+        peaks = [8, 20, 9, 15, 11, 30, 7, 25, 6]
         for i, p in enumerate(peaks):
             store.record(self._echo(i, p), self.state, self.out, settings())
         folder = os.path.join(self.out, 'radar')
@@ -286,6 +298,27 @@ class CommandTest(unittest.TestCase):
                 self.assertEqual(p.wait(timeout=30), 4)
             finally:
                 p.stdin.close()
+                if p.poll() is None:
+                    p.kill()
+
+    def test_slow_samples_keep_the_logger_going(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = os.path.join(tmp, 'c.toml')
+            with open(cfg, 'w') as f:
+                f.write(f'[radar]\nchannel = [20000, 120000]\nreferences = [[-110000, -30000]]\n'
+                        f'state = "{tmp}/s"\nout = "{tmp}/o"\n')
+            p = subprocess.Popen([sys.executable, '-m', 'ngs_radar', '-', '--config', cfg, '--silence-limit', '1'],
+                                 cwd=os.path.join(HERE, '..'), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'))
+            try:
+                chunk = iq.to_bytes(next(Scene(1.1).samples(1 << 18)), 'cu8')       # one read's worth
+                for _ in range(6):                                               # 2.4 s in all, past the 1 s limit
+                    p.stdin.write(chunk)
+                    p.stdin.flush()
+                    time.sleep(0.4)
+                p.stdin.close()
+                self.assertEqual(p.wait(timeout=30), 0)
+            finally:
                 if p.poll() is None:
                     p.kill()
 

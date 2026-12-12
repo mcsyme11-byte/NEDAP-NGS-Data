@@ -22,6 +22,7 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 | [`goes/`](goes/README.md) | The project's own GOES HRIT decoder: demodulator, frames, files, Rice decompression, pictures into the inbox; real time and the station's own stream still to check | Dec 8, 2026 |
 | [`meteor/`](meteor/README.md) | The project's own Meteor-M LRPT decoder, from radio samples to the pass's pictures (offset QPSK and QPSK) | Dec 8, 2026 |
 | [`radar/`](radar/README.md) | The meteor-radar echo logger: meteor echoes counted from a distant FM station's channel (power spectra only; the channel kept private) | Dec 11, 2026 |
+| [`skycam/`](skycam/README.md) | The sky camera's program: exposure, the 20° mask, the latest frame, timelapses, keograms, star trails, meteors; publishing off until the developer decides | Dec 11, 2026 |
 | [`skyq/`](skyq/README.md) | The sky-brightness reader for the TSL2591 on the sky camera's Pi (an estimate in mag/arcsec²) | Dec 11, 2026 |
 | [`sstv/`](sstv/README.md) | The project's own SSTV decoder for the ISS's ARISS pictures (PD 120 and Robot 36) | Dec 7, 2026 |
 | [`testdata/`](testdata/README.md) | The catalogue of test recordings and their downloader (the recordings are never committed) | Dec 7, 2026 |
@@ -38,8 +39,11 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
    bench build; each of the project's decoders then runs beside its proven one until the developer approves the
    switch. Failed passes already reach the station's status (`failed_passes_24h`). Then, through NGS General and
    Data & Publishing, the Data Updates handoff for an "NGS" entry in NEDAP's `dev/data_jobs.json`.
-4. The meteor radar and the sky camera, once the developer approves their mock-ups. (Every program of the decided
-   order is written: ADS-B, APRS, SSTV, pass prediction and scheduling, Meteor LRPT and GOES HRIT.)
+4. The meteor radar, the sky camera and the sky-brightness reader are written (Dec 11, 2026); at the bench build and on
+   the first nights: the lens measured, the camera's and the radar's thresholds set from real frames and echoes. Their
+   published files wait for Data & Publishing's formats, and the camera's pictures for the developer's decision on
+   the latitude they show (`skycam/README.md`, "Privacy"). (Every program of the decided order is written: ADS-B,
+   APRS, SSTV, pass prediction and scheduling, Meteor LRPT and GOES HRIT.)
 
 ## How the station's own programs are written (Dec 7, 2026; `RESEARCH.md`)
 

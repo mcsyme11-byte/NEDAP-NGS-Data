@@ -80,3 +80,21 @@ report_failed = true             # a failed pass is reported to <inbox>/failed/ 
 # long_s = 10                      # longer: counted as "long" (an aircraft, a lift), not as a meteor
 # state = "~/ngs/radar"            # every echo, on the station only
 # out = "~/ngs/outbox"
+#
+# [skycam]                         # the sky camera's program, on its Pi (station/skycam/README.md)
+# width = 2028
+# height = 1520
+# max_exposure_s = 15
+# max_gain = 16
+# colour_gains = [2.0, 1.6]        # set at the bench
+# publish = false                  # off until the developer decides (the pictures show the latitude)
+# time_precision = "hour"
+# state = "~/ngs/skycam"
+# out = "~/ngs/outbox"
+#
+# [skycam.lens]                    # measured at the bench from a picture of the sky
+# cx = 1014
+# cy = 760
+# r90 = 730
+# north_deg = 0
+# mask_alt = 20                    # never lower
