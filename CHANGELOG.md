@@ -2,6 +2,12 @@
 
 # Change log
 
+## December 11, 2026 — NGS: radio 6's settings in build guide 1
+
+- `docs/build/1-bench-build.md`, step 10: R6 (meteor radar) at 250,000 samples a second, tuned about 70 kHz below
+  the channel's middle; a sixth gain rule for R6 (the empty channel's noise just above the radio's own); the closing
+  line links guide 2.
+
 ## December 11, 2026 — NGS: the sky camera's pictures to be published
 
 - Decided by the developer: the sky camera's pictures are published, although a starry all-sky picture shows the

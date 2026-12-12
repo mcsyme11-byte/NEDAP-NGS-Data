@@ -3,7 +3,7 @@
 # Build guide 1: the bench build
 
 Written Dec 7, 2026; updated Dec 8, 2026 (six radio labels and the USB ports, the radio's name as the V4L, step 10: each radio's settings) and Dec 11, 2026 (serials
-NGS-R1 to NGS-R6). The first job once the parts arrive: the station computer, the radios and the software set up on
+NGS-R1 to NGS-R6; R6's sample rate and gain rule). The first job once the parts arrive: the station computer, the radios and the software set up on
 a desk, then each receiving chain tested with its antenna on a stand, all before anything goes on the house. Each step
 ends with a **check**; a step is done only when its check passes. If a check fails, stop and note what was seen.
 
@@ -241,7 +241,7 @@ set-up, `station/config.example.toml` and `station/goes/systemd/ngs-goes.service
 | R3 | ISS (packet radio and SSTV) | 240,000 | The ISS chain and idle listening in `station/config.example.toml` |
 | R4 | SatNOGS | The value the SatNOGS client's set-up uses | The SatNOGS client's settings |
 | R5 | ADS-B (additions) | 2,400,000 | `station/adsb/README.md` |
-| R6 | Meteor radar (additions) | Set when the echo logger is written | `station/` |
+| R6 | Meteor radar (additions) | 250,000 (the radio takes 225,001 to 300,000 at this low range) | `station/radar/`; tuned about 70 kHz below the channel's middle, the channel kept privately |
 
 **Gain** (how much the radio amplifies before sampling), found by these rules:
 
@@ -253,6 +253,9 @@ set-up, `station/config.example.toml` and `station/goes/systemd/ngs-goes.service
    signal, or where false signals appear across the band (the radio overloaded). Go back one step: that is the
    working gain.
 5. With an amplifier (LNA) in front of the radio, the working gain is usually lower than without one.
+6. R6 (meteor radar, with the additions) has no signal to watch most of the time: its gain is set so the empty
+   channel's noise sits just above the radio's own noise (antenna disconnected), and the value is noted in the
+   private test log (decided Dec 11, 2026, with the echo logger).
 
 | Radio | Chain | Sample rate | Working gain (dB) | Bias tee | Measure at that gain |
 |---|---|---|---|---|---|
@@ -268,8 +271,8 @@ lost samples. The values are then sent to the station software's set-up by hando
 ## When it is done
 
 All ten checks passed, the readings and versions are in the private test log, and the developer has looked at the
-first pictures. Next is build guide 2, the outdoor ground assembly (the mast, the antennas on it and the sealed boxes),
-written before that work starts.
+first pictures. Next is build guide 2, the outdoor ground assembly (the mast, the antennas on it and the sealed boxes):
+`docs/build/2-ground-assembly.md`.
 
 ## Sources
 
