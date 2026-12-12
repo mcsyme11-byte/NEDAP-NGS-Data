@@ -16,8 +16,8 @@
   `sky/` and `radar/` only the format's files and keys, times to the hour, nothing naming a frequency. Fourteen new
   self-test cases; a real video made with the sky camera's ffmpeg settings passes, and one with a title, a place, a
   creation time or an encoder version is refused.
-- `.github/workflows/check.yml`: OpenCV installed for the sky camera's tests (the check had failed on every push since
-  they were added).
+- `.github/workflows/check.yml`: OpenCV and ffmpeg installed for the sky camera's tests (the check had failed on every
+  push since they were added).
 
 ## December 11, 2026 — NGS: radio 6's settings in build guide 1
 

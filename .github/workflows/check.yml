@@ -24,6 +24,10 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: ffmpeg for the sky camera's timelapse tests (main only)
+        if: github.ref != 'refs/heads/data'
+        # the station has Debian's ffmpeg; GitHub's machine does not always have it
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Libraries for the tests (main only)
         if: github.ref != 'refs/heads/data'
         # NumPy and Pillow are used by the station programs, and OpenCV by the sky camera's (Debian's python3-opencv on
