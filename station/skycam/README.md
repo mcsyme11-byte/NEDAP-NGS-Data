@@ -10,7 +10,7 @@ General's handoff of that day), and tested on a made-up sky; the camera itself i
 python3 -m ngs_skycam run   --config ../config.local.toml      for ever: a picture, then whatever is due
 python3 -m ngs_skycam once  --config ../config.local.toml      one picture, written as the latest
 python3 -m ngs_skycam night 2026-12-13 --config ...            rebuild one night's products from its frames
-python3 -m unittest discover -s tests                          the tests (30; about 40 s)
+python3 -m unittest discover -s tests                          the tests (31; about 50 s)
 ```
 
 Needs the Pi's own Debian packages only: `python3-picamera2`, `python3-opencv`, `python3-numpy`, `ffmpeg`, `rsync`.
@@ -43,7 +43,7 @@ default stays off, so a missing setting publishes nothing; while off, the same f
 | The lens | equidistant (to confirm at the bench): r = r90 x (90 - altitude) / 90 from the zenith; looking up, east is left of north |
 | Every frame | turned north up, cut to the horizon circle, 1080 px square; everything under 20° black (the mask can be raised, never lowered: the program refuses a lower one); JPEG with no metadata (checked on every write) |
 | Latest | `latest.jpg` and `latest.json` every 10 minutes: the UTC date and hour (`time_precision = "minute"` only if the developer chooses), exposure, gain, day or night, the Moon's phase and lit fraction |
-| Timelapses | each hour of the night, the last hour as `tonight.mp4`; each morning the whole night; H.264, 25 frames a second, no metadata or encoder settings |
+| Timelapses | each hour of the night, the last hour as `tonight.mp4`; each morning the whole night; H.264, 25 frames a second, no metadata or encoder settings; kept under 45 MB (the data check allows 50) by compressing harder, then shrinking to 720 or 540 px; a failure is reported and the night's other products are still made |
 | Keogram | one column per night frame: the north-south line through the zenith, 3 px wide, 540 px tall, north at the top |
 | Star trails | each pixel's brightest value over the night's frames darker than level 60 |
 | Meteors | see below; published as counts per UTC hour with the minutes watched |
@@ -86,7 +86,7 @@ lights, satellites, hot pixels, snow on the dome).
 
 ## How it was checked
 
-30 tests (`tests/test_skycam.py`) on a made-up sky (stars turning about the pole once a sidereal day, noise, drawn
+31 tests (`tests/test_skycam.py`) on a made-up sky (stars turning about the pole once a sidereal day, noise, drawn
 streaks): the lens directions (zenith, north up, east left, equidistant, a turned camera); a dot found again in the
 north-up web copy within 2.5 px at three camera angles; nothing under 20° at any azimuth; a lowered mask refused;
 the exposure settling on its targets, night and day with the gap between them, gain only past the longest exposure,
@@ -94,7 +94,7 @@ white and black stepping 4x; JPEGs with only the image (EXIF and comments refuse
 noise, a one-frame meteor found where it was drawn, a satellite over four frames rejected, a dot and a wide patch rejected, a whole-sky
 change finding nothing, two meteors in following frames on different lines both found, parallel ones too; the keogram (size, north at
 the top) and star trails (bright frames left out); the timelapse (H.264, every frame, no time, place, title or encoder
-settings); a whole made-up evening, night and morning (the night's products, one meteor in its hour, about 2.5 hours
+settings; one too big compressed to fit, or refused with nothing left behind); a whole made-up evening, night and morning (the night's products, one meteor in its hour, about 2.5 hours
 watched, nothing in the files with a minute or a position, every JPEG clean); nothing in the outbox while publishing
 is off; rebuilding a night and pruning old frames; the night's names; the command with the made-up sky; a lowered mask
 refused by the command. 25 parts were broken on purpose; each is caught (two after new tests).

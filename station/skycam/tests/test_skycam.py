@@ -287,6 +287,26 @@ class NightTest(unittest.TestCase):
             self.assertNotIn(b'\xa9xyz', data)                                   # the QuickTime place atom
             self.assertFalse(N.timelapse([], out))
 
+    @unittest.skipUnless(FFMPEG, 'ffmpeg is not installed')
+    def test_a_timelapse_too_big_is_made_smaller_or_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rng = np.random.default_rng(1)
+            paths = []
+            for i in range(20):
+                p = os.path.join(tmp, f'{i:03d}.jpg')
+                F.write_atomic(p, F.jpeg(rng.integers(0, 255, (1080, 1080, 3), dtype=np.uint8)))
+                paths.append(p)
+            out = os.path.join(tmp, 'tl.mp4')
+            N.timelapse(paths, out, max_bytes=10 ** 9)
+            full = os.path.getsize(out)
+            self.assertTrue(N.timelapse(paths, out, max_bytes=full - 1))          # compressed harder to fit
+            self.assertLessEqual(os.path.getsize(out), full - 1)
+            os.unlink(out)
+            with self.assertRaises(RuntimeError):
+                N.timelapse(paths, out, max_bytes=1000)
+            self.assertFalse(os.path.exists(out))
+            self.assertEqual([n for n in os.listdir(tmp) if n.startswith('.part')], [])
+
 
 def sky_day_night(t0):
     """Bright until 01:00 UTC, dark from 01:30 to 03:30, bright again from 04:00, ramps between."""

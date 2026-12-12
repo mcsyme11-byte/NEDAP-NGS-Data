@@ -160,7 +160,7 @@ class SkyCam:
     def hour_timelapse(self, night, hour):
         frames = self._frames(night, hour)
         if len(frames) >= 2:
-            N.timelapse(frames, os.path.join(self.pub, 'tonight.mp4'))
+            _video(frames, os.path.join(self.pub, 'tonight.mp4'))
 
     def finish_night(self, night):
         """Builds the night's products from its saved frames (also run by `night <date>` to rebuild one)."""
@@ -204,7 +204,7 @@ class SkyCam:
             F.write_atomic(os.path.join(folder, 'keogram.jpg'), F.jpeg(keo.image()))
         if trails.img is not None:
             F.write_atomic(os.path.join(folder, 'startrails.jpg'), F.jpeg(trails.img))
-        N.timelapse(paths, os.path.join(folder, 'timelapse.mp4'))
+        _video(paths, os.path.join(folder, 'timelapse.mp4'))
         for h in hours.values():
             h['minutes_watched'] = round(h['minutes_watched'], 1)
         F.write_atomic(os.path.join(folder, 'meteors.json'), json.dumps(
@@ -226,6 +226,15 @@ class SkyCam:
             keep = self.s.keep_nights if sub == 'frames' else 30
             for old in nights[:-keep]:
                 shutil.rmtree(os.path.join(base, old), ignore_errors=True)
+
+
+def _video(frames, path):
+    """A timelapse; a failure (no ffmpeg, too big) is reported and the rest of the night's products still made."""
+    try:
+        return N.timelapse(frames, path)
+    except RuntimeError as e:
+        print(f'timelapse {os.path.basename(path)}: {e}', file=sys.stderr, flush=True)
+        return False
 
 
 def _hour(frame_name):

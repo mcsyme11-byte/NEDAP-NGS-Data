@@ -13,6 +13,8 @@
 - `station/radar/`: the hourly `long` count is now `long_echoes` (the check refuses `long`).
 - `station/skycam/`, `station/skyq/`: their outboxes no longer grow (8 nights, 40 days); service files for the camera,
   the reader, the radar and the Pi's copy to the mini PC every 5 minutes.
+- `station/skycam/`: a timelapse is kept under 45 MB (the check allows 50): compressed harder, then made smaller; a
+  failed one is reported and the night's other products are still made. 31 tests.
 - `CLAUDE.md`: the developer's rule of Dec 12, 2026: every chat says what work it could do, and asks for the go, on
   its "What I need from you" line.
 
