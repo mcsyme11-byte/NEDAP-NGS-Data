@@ -41,8 +41,8 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
    Data & Publishing, the Data Updates handoff for an "NGS" entry in NEDAP's `dev/data_jobs.json`.
 4. The meteor radar, the sky camera and the sky-brightness reader are written (Dec 11, 2026); at the bench build and on
    the first nights: the lens measured, the camera's and the radar's thresholds set from real frames and echoes. Their
-   published files wait for Data & Publishing's formats, and the camera's pictures for the developer's decision on
-   the latitude they show (`skycam/README.md`, "Privacy"). (Every program of the decided order is written: ADS-B,
+   published files wait for Data & Publishing's formats; the camera's pictures are to be published (decided Dec 11,
+   2026 by the developer, `skycam/README.md`, "Privacy"). (Every program of the decided order is written: ADS-B,
    APRS, SSTV, pass prediction and scheduling, Meteor LRPT and GOES HRIT.)
 
 ## How the station's own programs are written (Dec 7, 2026; `RESEARCH.md`)

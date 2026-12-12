@@ -2,6 +2,13 @@
 
 # Change log
 
+## December 11, 2026 — NGS: the sky camera's pictures to be published
+
+- Decided by the developer: the sky camera's pictures are published, although a starry all-sky picture shows the
+  station's latitude; the mask, no metadata and date-and-hour times stay. Recorded in `station/skycam/README.md`,
+  `station/DESIGN.md`, `station/README.md` and `station/config.example.toml`. Publishing is turned on in the station's
+  settings once the camera's formats are in `docs/FORMAT.md`.
+
 ## December 11, 2026 — NGS: the sky camera's program (NGS General's handoff "programs to write while waiting")
 
 - `station/skycam/`: the sky camera's program for its Pi: exposure from the image's own brightness with day and night

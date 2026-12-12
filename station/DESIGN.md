@@ -169,6 +169,8 @@ powered and networked over one PoE cable. The program, built in stages:
 3. The latest frame and `latest.json` (time, exposure, day or night, moon phase) pushed every 10–15 minutes; the page
    shows "Last updated N minutes ago" and "Camera offline" past about 30 minutes.
 4. Tonight's timelapse (the last hour, hourly); each morning, last night's keogram, star trails and full timelapse.
+   Decided Dec 11, 2026 by the developer: the pictures are published, although a starry all-sky picture shows the
+   station's latitude (`skycam/README.md`, "Privacy"); times keep the date and hour only.
 5. Meteor detection last (frame differences and straight-line detection, with satellites and aircraft rejected), and
    then "seen vs heard": the camera's meteors beside the radar's echoes, night by night.
 

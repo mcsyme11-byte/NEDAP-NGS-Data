@@ -15,15 +15,20 @@ python3 -m unittest discover -s tests                          the tests (30; ab
 
 Needs the Pi's own Debian packages only: `python3-picamera2`, `python3-opencv`, `python3-numpy`, `ffmpeg`.
 
-## Privacy: publishing is off until the developer decides
+## Privacy: the pictures are published (decided Dec 11, 2026 by the developer)
 
 A clear night's picture of the whole sky shows where it was taken: the star at the middle of the picture is overhead,
 and its position among the stars is the station's latitude (within a fraction of a degree from one frame; star trails
 circle the pole, whose height is the latitude). With the time, the stars also give the longitude (to about 7 degrees
 with the hour only, closer with the minute). The Sun's path across the day's pictures gives the latitude too. The 20°
-mask hides the house and the neighbours, not this. **So nothing goes to the upload until the developer decides**
-(`publish = false`, the default): the same files are written on the Pi only, under `state/unpublished/`, to be looked
-at there.
+mask hides the house and the neighbours, not this.
+
+**Decided Dec 11, 2026 by the developer: the pictures are published**, accepting that the latitude can be worked out
+from them (the station's SatNOGS page already gives its position to about 11 km, `docs/PRIVACY.md`). Everything else
+stays: the 20° mask, no metadata, and times with the UTC date and hour only, which keeps the longitude rough.
+Publishing is turned on in the station's private settings (`publish = true`) once Data & Publishing has added the
+camera's files to `docs/FORMAT.md`; the program's own default stays off, so a missing setting publishes nothing. While
+off, the same files are written on the Pi only, under `state/unpublished/`.
 
 ## The rules
 
@@ -65,7 +70,7 @@ streak moved 50 px along its line in frames 4 to 7: a satellite, none.
 
 `[skycam]`: `width` (2028), `height` (1520), `web_size` (1080), `max_exposure_s` (15), `max_gain` (16),
 `colour_gains` ([2.0, 1.6], to set at the bench), `day_interval_s` (60), `latest_every_s` (600), `keep_nights` (3),
-`publish` (false), `time_precision` ("hour"), `state`, `out`; `[skycam.lens]`: `cx`, `cy`, `r90` (pixels; default the
+`publish` (false; set true on the station, decided Dec 11, 2026), `time_precision` ("hour"), `state`, `out`; `[skycam.lens]`: `cx`, `cy`, `r90` (pixels; default the
 frame's centre and 48% of its height), `north_deg` (clockwise from the top), `mask_alt` (20, never lower). The lens
 values are measured at the bench from a picture of the sky.
 
