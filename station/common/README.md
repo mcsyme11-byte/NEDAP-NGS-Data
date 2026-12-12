@@ -10,6 +10,7 @@ Written Dec 7, 2026. The pieces every one of the station's own decoders uses. Py
 | File | What it does |
 |---|---|
 | `ngs_common/iq.py` | Reads radio samples from a file or a pipe in chunks, never splitting a sample: `cu8` (as `rtl_sdr` writes), `cs16`, `cf32`; and writes them (for our own signal simulators) |
+| `ngs_common/astro.py` | The Sun and the Moon to the station's needs: altitude for a given position, the Moon's phase and lit fraction, day, twilight or night (low-precision formulas from Meeus; within 0.1 degree of USNO's 2026 phase times, tested) |
 | `ngs_common/dsp.py` | A frequency shifter whose phase never drifts, low-pass filters (windowed sinc), a filter-and-decimate stage, signal power in dB, an FM demodulator and a narrowband FM receiver (channel filter with room for Doppler, thinning, demodulation). Each gives the same result whether a recording is processed whole or in chunks |
 
 Samples come from the radio through `rtl_sdr`'s output (a pipe or a file), so our MIT code is never linked with the

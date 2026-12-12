@@ -150,5 +150,39 @@ class TestDSP(unittest.TestCase):
         self.assertEqual(dsp.power_db(np.zeros(4)), -math.inf)
 
 
+class AstroTest(unittest.TestCase):
+    """The Sun and the Moon against published values (USNO's 2026 phase times; the solstice and equinox)."""
+
+    def test_moon_phases_against_usno_2026(self):
+        from datetime import datetime, timezone
+        from ngs_common import astro as A
+        u = lambda *a: datetime(*a, tzinfo=timezone.utc)
+        usno = [(u(2026, 1, 3, 10, 3), 180, 'full'), (u(2026, 1, 10, 15, 48), 270, 'last quarter'),
+                (u(2026, 1, 18, 19, 52), 0, 'new'), (u(2026, 1, 26, 4, 47), 90, 'first quarter'),
+                (u(2026, 2, 1, 22, 9), 180, 'full'), (u(2026, 2, 9, 12, 43), 270, 'last quarter'),
+                (u(2026, 2, 17, 12, 1), 0, 'new'), (u(2026, 2, 24, 12, 27), 90, 'first quarter'),
+                (u(2026, 3, 3, 11, 38), 180, 'full'), (u(2026, 3, 11, 9, 38), 270, 'last quarter')]
+        for t, want, name in usno:
+            off = (A.moon_elongation(t) - want + 180) % 360 - 180
+            self.assertLess(abs(off), 0.5, t)                      # 0.5 degree: about an hour of the Moon's motion
+            self.assertEqual(A.moon_phase_name(t), name)
+        self.assertAlmostEqual(A.moon_illumination(u(2026, 1, 3, 10, 3)), 1.0, places=2)
+        self.assertAlmostEqual(A.moon_illumination(u(2026, 1, 18, 19, 52)), 0.0, places=2)
+
+    def test_sun(self):
+        from datetime import datetime, timezone
+        from ngs_common import astro as A
+        u = lambda *a: datetime(*a, tzinfo=timezone.utc)
+        greenwich = (51.4769, -0.0005)                             # the test position (never the station's)
+        noon = max(A.sun_altitude(u(2026, 6, 21, 11, m), *greenwich) for m in range(60))
+        self.assertAlmostEqual(noon, 90 - 51.4769 + 23.436, delta=0.1)
+        self.assertAlmostEqual(A.sun_radec(u(2026, 3, 20, 14, 46))[1], 0.0, delta=0.05)   # the March equinox
+        midnight = A.sun_altitude(u(2026, 12, 21, 0, 0), *greenwich)
+        self.assertAlmostEqual(midnight, -(90 - 51.4769 + 23.436), delta=0.5)
+        self.assertEqual(A.night_kind(midnight), 'night')
+        self.assertEqual([A.night_kind(a) for a in (10, -3, -9, -15, -20)],
+                         ['day', 'civil twilight', 'nautical twilight', 'astronomical twilight', 'night'])
+
+
 if __name__ == '__main__':
     unittest.main()

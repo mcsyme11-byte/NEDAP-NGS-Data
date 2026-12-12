@@ -2,6 +2,15 @@
 
 # Change log
 
+## December 11, 2026 — NGS: the sky-brightness reader (NGS General's handoff "programs to write while waiting")
+
+- `station/skyq/`: the sky-brightness reader for the TSL2591 on the sky camera's Pi: its own I2C driver, the lux
+  equation, the conversion to mag/arcsec² (an estimate), night and saturation rules, "darker than 20.0" past the
+  sensor's limit, hourly values with the UTC date and hour only. 12 tests on a made-up sensor; 13 parts broken on
+  purpose. Its place in the published data waits for Data & Publishing.
+- `station/common/ngs_common/astro.py`: the Sun and the Moon (altitude, phase, night), within 0.1 degree of USNO's 2026
+  phase times.
+
 ## December 11, 2026 — NGS: build guide 2, the ground assembly
 
 - `docs/build/2-ground-assembly.md`: new. The two EggNOGS built by the maker's instructions (lengths from its

@@ -21,6 +21,7 @@ tested and the plan (approved by the developer on Dec 7, 2026, open to change as
 | [`ccsds/`](ccsds/README.md) | CCSDS channel coding shared by the Meteor and GOES decoders: Viterbi, sync, derandomizing, Reed-Solomon | Dec 7, 2026 |
 | [`goes/`](goes/README.md) | The project's own GOES HRIT decoder: demodulator, frames, files, Rice decompression, pictures into the inbox; real time and the station's own stream still to check | Dec 8, 2026 |
 | [`meteor/`](meteor/README.md) | The project's own Meteor-M LRPT decoder, from radio samples to the pass's pictures (offset QPSK and QPSK) | Dec 8, 2026 |
+| [`skyq/`](skyq/README.md) | The sky-brightness reader for the TSL2591 on the sky camera's Pi (an estimate in mag/arcsec²) | Dec 11, 2026 |
 | [`sstv/`](sstv/README.md) | The project's own SSTV decoder for the ISS's ARISS pictures (PD 120 and Robot 36) | Dec 7, 2026 |
 | [`testdata/`](testdata/README.md) | The catalogue of test recordings and their downloader (the recordings are never committed) | Dec 7, 2026 |
 
