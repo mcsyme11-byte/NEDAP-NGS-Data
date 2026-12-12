@@ -9,6 +9,7 @@ nothing that could place the station.
 | Guide | Stage | Status |
 |---|---|---|
 | [1. The bench build](1-bench-build.md) | The station computer, the radios, the software, and each chain tested with its antenna on a stand | Written Dec 7, 2026; updated Dec 8 and Dec 11, 2026 |
-| 2. The ground assembly | The mast, the antennas and amplifiers on it, the sealed boxes, the cable ends | To write before that stage |
-| 3. Installation day | The mast on the wall, the cable run, the wall entry and grounding (private repository) | To write before that stage |
-| 4. The additions | ADS-B, the meteor radar and the sky camera | To write once their parts are approved |
+| [2. The ground assembly](2-ground-assembly.md) | The two EggNOGS built, the three amplifier boxes, the QFH and the dish, all fitted to the mast on trestles, tested and sealed | Written Dec 11, 2026 |
+| 3. The cable run, the wall entry and the grounding | The route, the conduit, the hole through the wall and the bonding (kept privately) | Waits for the budget approval (decided Dec 7, 2026) |
+| 4. Installation day | The mast on the wall and the runs connected (kept privately) | Waits for the budget approval |
+| 5. The additions | ADS-B, the meteor radar and the sky camera | To write once their parts are approved |

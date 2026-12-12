@@ -2,6 +2,15 @@
 
 # Change log
 
+## December 11, 2026 — NGS: build guide 2, the ground assembly
+
+- `docs/build/2-ground-assembly.md`: new. The two EggNOGS built by the maker's instructions (lengths from its
+  formula), their PVC masts, the three amplifier boxes, the QFH and the dish, the trial fit on trestles with the
+  weight recorded, a last test of each chain, and the three-layer seal; nine steps, each with a check. The public copy
+  of the full guide kept privately, with every detail of the house left out. Items still to confirm are marked.
+- `docs/build/README.md`: the guides renumbered (2 the ground assembly; 3 the cable run, the wall entry and the
+  grounding; 4 installation day; 5 the additions).
+
 ## December 11, 2026 — NGS: the sky-quality sensor's limit
 
 - `docs/SOURCES.md`: the TSL2591 reads down to about 20 mag/arcsec² (to confirm on the station); darker readings are
