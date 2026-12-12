@@ -17,7 +17,7 @@ import tempfile
 import time
 import tomllib
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'common'))
@@ -97,6 +97,22 @@ def record(r, state, out):
         f.write(_line(r) + '\n')
     _atomic(os.path.join(out, 'sky', 'brightness', f'{date}.json'),
             json.dumps(day_file(date, load_day(state, date)), indent=1))
+    prune(out, r.time)
+
+
+KEEP_DAYS = 40
+
+
+def prune(out, now):
+    """Removes day files older than KEEP_DAYS from the outbox (the upload publishes 30 days)."""
+    folder = os.path.join(out, 'sky', 'brightness')
+    cut = (now - timedelta(days=KEEP_DAYS)).strftime('%Y-%m-%d')
+    for name in os.listdir(folder):
+        if name.endswith('.json') and len(name) == 15 and name[:10] < cut:
+            try:
+                os.remove(os.path.join(folder, name))
+            except OSError:
+                pass
 
 
 def main(argv=None):

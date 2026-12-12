@@ -5,7 +5,7 @@ On the station only: every echo with its full time, <state>/echoes-<UTC date>.js
 hour, <state>/listened-<UTC date>.json, and which pictures are the day's strongest, <state>/strongest-<UTC date>.json.
 
 For the upload (its place in the published data waits for Data & Publishing, docs/FORMAT.md):
-  <out>/radar/<UTC date>.json    the hours: meteors, long echoes, minutes listened, the UTC date and hour only
+  <out>/radar/<UTC date>.json    the hours: meteors, long_echoes, minutes_listened, the UTC date and hour only
   <out>/radar/<UTC date>-N.png   pictures of the day's PICTURES strongest meteor echoes (power over time and
                                  frequency, relative to the channel: no frequency, no program), and their .json
                                  (the hour, the duration, the peak, the axes)
@@ -137,6 +137,8 @@ def write_day(date, state, out):
                 except (ValueError, KeyError, TypeError):
                     continue                              # a line cut short by a power cut
     listened = _load_json(os.path.join(state, f'listened-{date}.json'), {})
-    hours = [{'hour': h.hour, 'meteors': h.meteors, 'long': h.long, 'minutes_listened': round(h.listened_s / 60, 1)}
+    # long_echoes, not long: the data check refuses a key named long (it reads as a longitude; docs/FORMAT.md)
+    hours = [{'hour': h.hour, 'meteors': h.meteors, 'long_echoes': h.long,
+              'minutes_listened': round(h.listened_s / 60, 1)}
              for h in E.hourly(echoes, listened)]
     _atomic(os.path.join(out, 'radar', f'{date}.json'), json.dumps({'date': date, 'hours': hours}, indent=1))

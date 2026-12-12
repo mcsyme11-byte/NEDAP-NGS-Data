@@ -1,0 +1,23 @@
+# NEDAP Ground Station (NGS) · station/radar/systemd/ngs-radar.service · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# The meteor-radar echo logger on radio 6, around the clock (station/radar/README.md).
+# Set at the bench build: TUNED (the channel's middle minus about 70 kHz, in Hz; the channel itself stays in the
+# private settings and here, on the station only) and GAIN, as tested. Copy this file to /etc/systemd/system/ and fill
+# them in there, never in the repository:
+#   sudo cp systemd/ngs-radar.service /etc/systemd/system/ && sudoedit /etc/systemd/system/ngs-radar.service
+#   sudo systemctl enable --now ngs-radar
+#   journalctl -u ngs-radar -n 50
+[Unit]
+Description=NGS meteor-radar echo logger
+After=network-online.target
+
+[Service]
+Type=simple
+User=ngs
+WorkingDirectory=/home/ngs/NEDAP-NGS-Data/station/radar
+ExecStart=/bin/sh -c 'rtl_sdr -d NGS-R6 -f TUNED -s 250000 -g GAIN - | /usr/bin/python3 -m ngs_radar - --config /home/ngs/NEDAP-NGS-Data/station/config.local.toml'
+# exit status 4 (no samples for 300 s) or the radio stopping: both are started again
+Restart=always
+RestartSec=20
+
+[Install]
+WantedBy=multi-user.target

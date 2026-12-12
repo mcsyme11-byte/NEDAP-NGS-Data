@@ -377,6 +377,13 @@ class WholeNightTest(unittest.TestCase):
             os.makedirs(os.path.join(frames, d))
         cam.prune()
         self.assertEqual(sorted(os.listdir(frames)), ['2026-12-03', '2026-12-04', '2026-12-13'])
+        pub = os.path.join(tmp, 'out', 'sky', 'nights')
+        for n in range(1, 11):
+            os.makedirs(os.path.join(pub, f'2026-11-{n:02d}'))
+        cam.prune()
+        kept = sorted(os.listdir(pub))
+        self.assertEqual(len(kept), A.PUBLISHED_NIGHTS)
+        self.assertEqual(kept[-1], '2026-12-13')
 
     def test_minute_precision_when_chosen(self):
         s = A.Settings(state='x', out='y', time_precision='minute')

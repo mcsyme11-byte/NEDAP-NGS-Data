@@ -1,0 +1,12 @@
+# NEDAP Ground Station (NGS) · station/skycam/systemd/ngs-skycam-sync.timer · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# Every 5 minutes, so each 15-minute upload has the latest frame.
+[Unit]
+Description=NGS sky files to the mini PC every 5 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

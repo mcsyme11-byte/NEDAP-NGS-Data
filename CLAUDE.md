@@ -21,6 +21,10 @@ private `TODO.md`. Start every chat by reading the handoffs addressed to it in b
 ## Standing rules
 
 - When the developer asks a question, answer it only. Build or change nothing until he says go.
+- **Be proactive (decided Dec 12, 2026 by the developer).** Every reply ends with "**What I need from you:**".
+  When the chat has work it could do (a new handoff's to-do list, a follow-up, a fix it found), it says so on that
+  line and asks for the go there, even when the developer only asked a question; it never waits to be asked what is
+  left. When a handoff is sent, the reply gives a ready-to-paste message for each receiving chat.
 - **The station's location is never published**, in any form, on either branch, in commit messages or in documents
   (`docs/PRIVACY.md`). Meteor and ISS times carry the date and hour only. **One dated exception (decided Dec 11, 2026
   by the developer):** the sky camera's pictures are published, accepting that the station's latitude can be worked

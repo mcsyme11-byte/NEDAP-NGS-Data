@@ -207,7 +207,7 @@ class StoreTest(unittest.TestCase):
         day = _json(os.path.join(self.out, 'radar', '2026-12-14.json'))
         hours = {h['hour']: h for h in day['hours']}
         self.assertEqual(hours['2026-12-14T02']['minutes_listened'], round(10 / 60, 1))
-        self.assertEqual(hours['2026-12-14T03'], {'hour': '2026-12-14T03', 'meteors': 3, 'long': 1,
+        self.assertEqual(hours['2026-12-14T03'], {'hour': '2026-12-14T03', 'meteors': 3, 'long_echoes': 1,
                                                   'minutes_listened': 59.8})
 
     def test_listening_across_midnight_goes_to_both_days(self):

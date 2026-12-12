@@ -15,7 +15,8 @@ Started every 15 minutes by a systemd timer; runs never overlap.
    A description that breaks the rules, or a picture that cannot be read, is skipped and reported, and the rest go on.
 2. **Prepare.** Each picture is resized (longest side: GOES 1808 px, Meteor 2600 px, SSTV 1024 px), re-saved as JPEG
    from its pixels alone, so no metadata of any kind survives, and named as `docs/FORMAT.md` says. Meteor times are
-   cut to the hour and ISS times to the day before anything is written.
+   cut to the hour and ISS times to the day before anything is written. The sky camera's, the sky brightness's and
+   the radar's files are read from the products folder (below).
 3. **Prune** to the window of `docs/RETENTION.md` (GOES: the last 24 hours, then one a day for 7 days; Meteor: 7 days;
    SSTV: the last event and 7 days; ISS packets: 8 weeks), then to the size limit, oldest pictures first.
 4. **Index.** Writes `index.json` (schema 1) field by field, so nothing internal is ever published.
@@ -45,6 +46,27 @@ files, which can hold the station's position, are never named). Times are UTC an
 Any other field is ignored and never published. Pictures may be PNG or JPEG. The upload never deletes anything in the
 inbox; the full-size originals stay on the station.
 
+## The products (since Dec 12, 2026)
+
+The sky camera (`station/skycam/`), the sky-brightness reader (`station/skyq/`) and the meteor radar
+(`station/radar/`) write their files already in the layout of `docs/FORMAT.md` to the products folder (`products`,
+`~/ngs/outbox`), with no description files (Data & Publishing's handoff of Dec 11, 2026). The radar runs on the mini
+PC; the camera's Pi copies its `sky/` files there every 5 minutes (`station/skycam/systemd/ngs-skycam-sync.*`).
+On every run (`ngs_upload/sky.py`):
+
+| Step | Rule |
+|---|---|
+| Read | only the paths `docs/FORMAT.md` names (`sky/latest.jpg`, `sky/nights/<night>/keogram.jpg`, `radar/<date>-<n>.png` ...); anything else, and names starting with a dot (files being written), is ignored |
+| JSON | rewritten key by key from the format's list (others dropped), then refused if the data check would refuse it (a minute, a frequency) |
+| JPEG, PNG | re-encoded from their pixels (no size change) |
+| MP4 | copied as it is if under 50 MB and the data check's MP4 test passes (no tags, times or encoder settings) |
+| Window | the latest frame (with its description, or neither); tonight's timelapse until the newest night's whole timelapse is as new; the last 7 nights (dated up to 8 days back) and the newest night's timelapse; 30 days of sky brightness and radar counts; 7 days of echo pictures |
+| Size limit | the sky files count toward it; the oldest night's or day's pictures go first, with the other pictures |
+| Publish | a changed picture under the same name and hour (the latest frame every 10 minutes) counts as a change |
+| Clean | dated files older than 40 days are removed from the products folder |
+
+A file that fails is skipped with a message; the rest are published.
+
 ## Installing on the station
 
 Done in the bench build guide, step by step. In short, as the station's user `ngs`:
@@ -64,9 +86,13 @@ is never copied anywhere else.
 
 ## Tests
 
-`python3 -m unittest discover -s tests -v`, from this folder. Thirteen tests, with made-up products and a local
+`python3 -m unittest discover -s tests -v`, from this folder. 28 tests (`test_upload.py`, 14; `test_sky.py`, 14), with made-up products and a local
 repository standing in for GitHub: names and times, metadata removal (pictures made with GPS data and text chunks),
 skipped bad descriptions and unreadable pictures, paths that try to leave the inbox, the empty station, every rule of
 the window, the size limit, one-commit publishing with `main` untouched, offline and back online, no push without a
-change until the hourly heartbeat, the dry run, and a failed check that changes nothing. GitHub runs them on every push
-to `main`.
+change until the hourly heartbeat, the dry run, and a failed check that changes nothing; and for the products folder:
+everything published and passing the check, no folder, JSON rewritten from the format's keys, a refused file skipped,
+pictures re-encoded without EXIF or text chunks, a tagged video skipped, the latest frame needing its description,
+other names ignored, every window, tonight giving way to the whole night, a new latest frame published, the size limit
+dropping the oldest night, and the cleaning. 16 parts of the products code were broken on purpose; each is caught.
+GitHub runs them on every push to `main`.

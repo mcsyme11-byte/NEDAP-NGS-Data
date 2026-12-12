@@ -1,0 +1,17 @@
+# NEDAP Ground Station (NGS) · station/skyq/systemd/ngs-skyq.service · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# The sky-brightness reader on the sky camera's Pi, a reading every minute (station/skyq/README.md).
+# I2C is turned on first (sudo raspi-config, Interface Options); the ngs user is in the i2c group.
+#   sudo cp systemd/ngs-skyq.service /etc/systemd/system/ && sudo systemctl enable --now ngs-skyq
+[Unit]
+Description=NGS sky-brightness reader (TSL2591)
+
+[Service]
+Type=simple
+User=ngs
+WorkingDirectory=/home/ngs/NEDAP-NGS-Data/station/skyq
+ExecStart=/usr/bin/python3 -m ngs_skyq run --config /home/ngs/NEDAP-NGS-Data/station/config.local.toml
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

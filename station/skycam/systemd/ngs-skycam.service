@@ -1,0 +1,18 @@
+# NEDAP Ground Station (NGS) · station/skycam/systemd/ngs-skycam.service · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# The sky camera's program on the camera's Raspberry Pi, around the clock (station/skycam/README.md).
+#   sudo cp systemd/ngs-skycam.service /etc/systemd/system/ && sudo systemctl enable --now ngs-skycam
+#   journalctl -u ngs-skycam -n 50
+[Unit]
+Description=NGS sky camera
+After=network-online.target
+
+[Service]
+Type=simple
+User=ngs
+WorkingDirectory=/home/ngs/NEDAP-NGS-Data/station/skycam
+ExecStart=/usr/bin/python3 -m ngs_skycam run --config /home/ngs/NEDAP-NGS-Data/station/config.local.toml
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

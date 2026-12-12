@@ -21,7 +21,7 @@ CREDITS = {
 
 
 def empty():
-    return {'goes': [], 'meteor': [], 'sstv': [], 'aprs': {}, 'failed': []}
+    return {'goes': [], 'meteor': [], 'sstv': [], 'aprs': {}, 'failed': [], 'sky': None}
 
 
 def load(path):
@@ -142,6 +142,7 @@ def prune(cat, now, cfg):
     first_week = monday(now.date()) - timedelta(weeks=7)
     cat['aprs'] = {d: n for d, n in cat['aprs'].items() if datetime.strptime(d, '%Y-%m-%d').date() >= first_week}
     cat['failed'] = [f for f in cat['failed'] if from_zulu(f) >= day_ago]
+    # the sky camera, the sky brightness and the radar keep their own windows (ngs_upload/sky.py), set as they are read
 
     # the size limit: the oldest pictures go first
     while total_bytes(cat) > cfg.max_total_bytes:
@@ -153,6 +154,12 @@ def prune(cat, now, cfg):
 def pictures(cat):
     """Every picture as (time, remover), for the size limit."""
     out = []
+    sky = cat.get('sky') or {}
+    for n in (sky.get('sky') or {}).get('nights', []):     # a night's pictures and video go together
+        out.append((datetime.strptime(n['night'], '%Y-%m-%d').replace(tzinfo=timezone.utc), ('night', n)))
+    for d in (sky.get('radar') or {}).get('days', []):
+        if d['echoes']:
+            out.append((datetime.strptime(d['date'], '%Y-%m-%d').replace(tzinfo=timezone.utc), ('echoes', d)))
     for g in cat['goes']:
         out.append((from_zulu(g['time']), ('goes', g)))
     for p in cat['meteor']:
@@ -168,7 +175,13 @@ def drop_oldest(cat):
     if not pics:
         return False
     _, (kind, obj) = min(pics, key=lambda x: x[0])
-    if kind == 'goes':
+    if kind == 'night':
+        cat['sky']['sky']['nights'].remove(obj)
+        _forget(cat, [obj[k] for k in ('keogram', 'startrails', 'timelapse', 'meteors')])
+    elif kind == 'echoes':
+        _forget(cat, [x for e in obj['echoes'] for x in (e['image'], e['file'])])
+        obj['echoes'] = []
+    elif kind == 'goes':
         cat['goes'].remove(obj)
     elif kind == 'sstv':
         cat['sstv'].remove(obj)
@@ -180,8 +193,15 @@ def drop_oldest(cat):
     return True
 
 
+def _forget(cat, rels):
+    for r in rels:
+        if r:
+            cat['sky']['files'].pop(r, None)
+
+
 def files(cat):
     out = [g['file'] for g in cat['goes']] + [s['file'] for s in cat['sstv']]
+    out += list(((cat.get('sky') or {}).get('files') or {}).keys())
     for p in cat['meteor']:
         out += [pic['file'] for pic in p['pictures']]
     return out
@@ -189,6 +209,7 @@ def files(cat):
 
 def total_bytes(cat):
     n = sum(g['bytes'] for g in cat['goes']) + sum(s['bytes'] for s in cat['sstv'])
+    n += sum(((cat.get('sky') or {}).get('files') or {}).values())
     for p in cat['meteor']:
         n += sum(pic['bytes'] for pic in p['pictures'])
     return n + 64 * 1024                                  # room for index.json and the workflow file
@@ -205,7 +226,8 @@ def index(cat, now, cfg):
     for d, n in cat['aprs'].items():
         w = monday(datetime.strptime(d, '%Y-%m-%d').date()).isoformat()
         weeks[w] = weeks.get(w, 0) + n
-    has_data = bool(goes or meteor or sstv or weeks)
+    sky = cat.get('sky') or {}
+    has_data = bool(goes or meteor or sstv or weeks or sky.get('files'))
     stamp = zulu(now.replace(microsecond=0))
     return {
         'schema': 1,
@@ -225,7 +247,23 @@ def index(cat, now, cfg):
         'iss': {'aprs_weeks': [{'week_start': w, 'packets': weeks[w]} for w in sorted(weeks, reverse=True)],
                 'sstv': [{'date': s['date'], 'event': s['event'], 'file': s['file']} for s in sstv]},
         'satnogs': {'observations': []},
+        'sky': _sky_index((sky.get('sky') or {})),
+        'radar': {'days': [{'date': d['date'], 'file': d['file'],
+                            'echoes': [{'image': e['image'], 'file': e['file']} for e in d['echoes']]}
+                           for d in (sky.get('radar') or {}).get('days', [])]},
         'credits': dict(CREDITS),
+    }
+
+
+def _sky_index(sky):
+    """index.json's "sky" (docs/FORMAT.md), field by field."""
+    latest = sky.get('latest')
+    return {
+        'latest': {'file': latest['file'], 'time': latest['time']} if latest else None,
+        'tonight': {'file': sky['tonight']['file']} if sky.get('tonight') else None,
+        'nights': [{k: n[k] for k in ('night', 'keogram', 'startrails', 'timelapse', 'meteors')}
+                   for n in sky.get('nights', [])],
+        'brightness': [{'date': b['date'], 'file': b['file']} for b in sky.get('brightness', [])],
     }
 
 

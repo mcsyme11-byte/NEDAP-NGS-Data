@@ -13,6 +13,7 @@ day), and tested on made-up signals; the first real checks are at the bench buil
 rtl_sdr -d NGS-R6 -f <tuned Hz> -s 250000 -g <gain> - | python3 -m ngs_radar - --config ../config.local.toml
 python3 -m ngs_radar recording.cu8 --start 2026-12-20T03:00:00Z --config ../config.local.toml
 python3 -m unittest discover -s tests          the tests (26)
+sudo cp systemd/ngs-radar.service /etc/systemd/system/      then fill in TUNED and GAIN there (README of the service)
 ```
 
 The radio is tuned off the channel (for example 70 kHz below its middle), so the receiver's own centre spike stays
@@ -42,11 +43,11 @@ a rise of 12.0 dB, one meteor, in its UTC hour.
 - On the station only (`state`, `~/ngs/radar`): every echo with its full time, `echoes-<UTC date>.jsonl`; the
   seconds listened in each hour, `listened-<UTC date>.json`; which pictures are the day's strongest.
 - For the upload (`out`, `~/ngs/outbox`), with the UTC date and hour only:
-  - `radar/<UTC date>.json`: for each hour, `meteors`, `long` and `minutes_listened` (an hour heard in part shows it).
+  - `radar/<UTC date>.json`: for each hour, `meteors`, `long_echoes` and `minutes_listened` (an hour heard in part
+    shows it). The key is `long_echoes`, not `long`: the data check refuses a key named `long` (Dec 11, 2026).
   - `radar/<UTC date>-1.png` to `-5.png` and their `.json` (the hour, length, peak, seconds per pixel row, the
     frequency range relative to the channel's middle, the colour scale). The PNGs carry no text or metadata.
-  Their place in the published data waits for Data & Publishing (`docs/FORMAT.md`), so the upload does not take them
-  yet.
+  On the mini PC, the upload publishes them from there (`station/upload/README.md`, "The products"; formats in `docs/FORMAT.md`).
 
 ## Settings
 

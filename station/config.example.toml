@@ -14,6 +14,7 @@ meteor_max_px = 2600
 sstv_max_px = 1024
 jpeg_quality = 85
 retry_max_minutes = 60           # longest wait between attempts while GitHub cannot be reached
+products = "~/ngs/outbox"        # the sky camera's, sky brightness's and radar's files (station/upload/README.md)
 
 # Pass prediction (station/passes/README.md).
 [passes]

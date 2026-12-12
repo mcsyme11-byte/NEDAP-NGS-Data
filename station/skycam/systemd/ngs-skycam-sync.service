@@ -1,0 +1,18 @@
+# NEDAP Ground Station (NGS) · station/skycam/systemd/ngs-skycam-sync.service · © 2026 Malcolm Syme · mcsyme11@gmail.com
+# Copies the Pi's sky/ files (the camera's and the sky brightness's) into the mini PC's products folder, where the
+# upload reads them (station/upload/README.md, "The products"); started by ngs-skycam-sync.timer.
+# Set at the bench build: /etc/ngs/sync.env on the Pi holding the mini PC's address, for example
+#   NGS_MINI=ngs@ngs-mini.local
+# and an SSH key of the Pi's ngs user allowed on the mini PC (made on the Pi; never in a repository).
+#   sudo cp systemd/ngs-skycam-sync.* /etc/systemd/system/ && sudo systemctl enable --now ngs-skycam-sync.timer
+[Unit]
+Description=NGS sky files to the mini PC
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ngs
+EnvironmentFile=/etc/ngs/sync.env
+# no --delete: the upload keeps its own window; the camera keeps 8 nights and the reader 40 days on the Pi
+ExecStart=/usr/bin/rsync -a --timeout=120 --exclude=.* /home/ngs/ngs/outbox/sky/ ${NGS_MINI}:ngs/outbox/sky/

@@ -10,7 +10,8 @@ README; while off, the same files go to `state`/unpublished/sky/ to be looked at
                                     exposure, day or night, the Moon's phase
   tonight.mp4                       the last hour's timelapse, each hour of the night
   nights/<night>/keogram.jpg, startrails.jpg, timelapse.mp4, meteors.json    each morning
-A night is named by the local date of its evening.
+A night is named by the local date of its evening. Only the last PUBLISHED_NIGHTS (8) nights are kept in nights/
+(the upload publishes 7).
 """
 import json
 import os
@@ -31,6 +32,9 @@ from . import meteors as M  # noqa: E402
 from . import night as N  # noqa: E402
 from .exposure import AutoExposure, Limits  # noqa: E402
 from .geometry import Lens, WebView  # noqa: E402
+
+
+PUBLISHED_NIGHTS = 8
 
 
 @dataclass
@@ -209,6 +213,11 @@ class SkyCam:
         return folder
 
     def prune(self):
+        # the published nights in the outbox: the upload publishes 7 and copies older ones no more (docs/RETENTION.md)
+        nights = os.path.join(self.pub, 'nights')
+        if os.path.isdir(nights):
+            for old in sorted(os.listdir(nights))[:-PUBLISHED_NIGHTS]:
+                shutil.rmtree(os.path.join(nights, old), ignore_errors=True)
         for sub in ('frames', 'meteor-frames'):
             base = os.path.join(self.s.state, sub)
             if not os.path.isdir(base):

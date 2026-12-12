@@ -11,6 +11,7 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 
 class Config:
     inbox: str                       # where the receiving chains drop finished products (see README, "The inbox")
     state: str                       # the upload's own working folder: the site copy, the registry, the git folder
+    products: str = ''               # the sky camera's, sky brightness's and radar's files (README, "The products")
     remote: str = ''                 # the repository to publish to, e.g. git@github.com:<owner>/NEDAP-NGS-Data.git
     ssh_key: str = ''                # the deploy key's path on the station (the key itself is never in a file here)
     branch: str = 'data'
@@ -61,4 +62,5 @@ def load(path):
     cfg.inbox = os.path.expanduser(cfg.inbox)
     cfg.state = os.path.expanduser(cfg.state)
     cfg.ssh_key = os.path.expanduser(cfg.ssh_key)
+    cfg.products = os.path.expanduser(cfg.products)
     return cfg

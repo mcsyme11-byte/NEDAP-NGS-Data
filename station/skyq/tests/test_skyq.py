@@ -183,5 +183,18 @@ class PositionTest(unittest.TestCase):
         self.assertLess(r.sun_alt, -18)
 
 
+
+class PruneTest(unittest.TestCase):
+
+    def test_old_day_files_leave_the_outbox(self):
+        from ngs_skyq import __main__ as Q
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = os.path.join(tmp, 'sky', 'brightness')
+            os.makedirs(folder)
+            for name in ('2026-10-01.json', '2026-11-05.json', '2026-12-13.json', 'notes.txt'):
+                open(os.path.join(folder, name), 'w').close()
+            Q.prune(tmp, datetime(2026, 12, 14, 3, tzinfo=timezone.utc))
+            self.assertEqual(sorted(os.listdir(folder)), ['2026-11-05.json', '2026-12-13.json', 'notes.txt'])
+
 if __name__ == '__main__':
     unittest.main()

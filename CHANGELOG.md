@@ -2,6 +2,20 @@
 
 # Change log
 
+## December 12, 2026 — NGS: the upload publishes the sky camera, the sky brightness and the radar
+
+- `station/upload/`: reads the products folder (`products`, `~/ngs/outbox`) as Data & Publishing settled on Dec 11,
+  2026: only the names of `docs/FORMAT.md`, JSON rewritten key by key, JPEGs and PNGs re-encoded, MP4s copied after the
+  data check's own test, the windows of `docs/RETENTION.md`, the new `index.json` keys `sky` and `radar`; one bad file
+  is skipped, never the whole upload; old files cleaned from the folder after 40 days. 14 new tests (28 in all), and
+  16 parts broken on purpose, each caught. Checked end to end: the camera's made-up night, the radar's echoes and the
+  brightness readings, published to a stand-in repository, pass `dev/check_data.py`.
+- `station/radar/`: the hourly `long` count is now `long_echoes` (the check refuses `long`).
+- `station/skycam/`, `station/skyq/`: their outboxes no longer grow (8 nights, 40 days); service files for the camera,
+  the reader, the radar and the Pi's copy to the mini PC every 5 minutes.
+- `CLAUDE.md`: the developer's rule of Dec 12, 2026: every chat says what work it could do, and asks for the go, on
+  its "What I need from you" line.
+
 ## December 11, 2026 — NGS: the sky camera, the sky brightness and the meteor radar in the published data
 
 - `docs/PRIVACY.md` and `CLAUDE.md`: the sky camera's pictures are published, a dated exception decided by the

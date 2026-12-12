@@ -10,6 +10,7 @@
    cannot be reached, keep it waiting and retry with growing waits (2, 4, 8 ... minutes, up to the set maximum).
 """
 import fcntl
+import hashlib
 import importlib.util
 import json
 import os
@@ -20,6 +21,7 @@ from PIL import UnidentifiedImageError
 
 from . import catalog as cl
 from . import inbox as ib
+from . import sky as sk
 from .publish import PublishError, publish
 
 HEARTBEAT = timedelta(minutes=60)
@@ -43,12 +45,26 @@ def _save_json(path, obj):
     os.replace(tmp, path)
 
 
-def checker(cfg):
+def check_module(cfg):
     path = os.path.join(cfg.repo_root, 'dev', 'check_data.py')
     spec = importlib.util.spec_from_file_location('ngs_check_data', path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.check
+    return mod
+
+
+def checker(cfg):
+    return check_module(cfg).check
+
+
+def files_signature(site, rels):
+    """A digest of the sky and radar files: they keep their names when their pictures change."""
+    h = hashlib.sha256()
+    for rel in sorted(rels):
+        h.update(rel.encode())
+        with open(os.path.join(site, rel), 'rb') as f:
+            h.update(hashlib.sha256(f.read()).digest())
+    return h.hexdigest()
 
 
 def write_index(folder, cat, now, cfg):
@@ -75,7 +91,8 @@ def run(cfg, now=None, push=True):
 
 
 def _run(cfg, now, push):
-    check = checker(cfg)
+    mod = check_module(cfg)
+    check = mod.check
     cat = cl.load(cfg.catalog)
     registry = _load_json(cfg.registry, {})
     outbox = _load_json(cfg.outbox, {'pending': False, 'attempts': 0, 'next_try': None, 'last_success': None,
@@ -110,6 +127,9 @@ def _run(cfg, now, push):
             log(f'Skipped {key} for now: {e}')
             continue
         new_registry[key] = st
+    # the sky camera's, the sky brightness's and the radar's files, read afresh from the products folder each run
+    cat['sky'] = sk.collect(cfg.products, staging, now, cfg, mod, log)
+    sk.clean(cfg.products, now, log)
     # forget registry entries whose inbox file is gone (the station clears its originals on its own schedule)
     present = {k for k, _, _ in ib.scan(cfg.inbox)}
     new_registry = {k: v for k, v in new_registry.items() if k in present}
@@ -139,7 +159,7 @@ def _run(cfg, now, push):
     if os.path.exists(os.path.join(cfg.state, 'check_failed.json')):
         os.remove(os.path.join(cfg.state, 'check_failed.json'))
 
-    sig = cl.content_signature(idx)
+    sig = cl.content_signature(idx) + files_signature(staging, (cat.get('sky') or {}).get('files', {}))
     changed = sig != outbox.get('signature')
     old = cfg.site + '.old'
     if os.path.isdir(old):
@@ -188,5 +208,5 @@ def _run(cfg, now, push):
         return 2
     outbox.update({'pending': False, 'attempts': 0, 'next_try': None, 'last_success': idx['status']['last_upload']})
     _save_json(cfg.outbox, outbox)
-    log(f'Published {commit[:12]} to {cfg.branch} ({len(cl.files(cat))} picture(s)).')
+    log(f'Published {commit[:12]} to {cfg.branch} ({len(cl.files(cat))} file(s)).')
     return 0

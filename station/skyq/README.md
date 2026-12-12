@@ -30,8 +30,9 @@ Example: CH0 = 140 and CH1 = 20 give (140 - 32.8) / 14,524 = 0.00738 lux and 19.
 
 - On the Pi only: every reading with its full time, `~/ngs/skyq/readings-<UTC date>.jsonl`.
 - For the upload: `<out>/sky/brightness/<UTC date>.json`, the hourly values with the UTC date and hour only
-  (`2026-12-20T03`), `"estimate": true` and the limit, and no position. Its place in the published data waits for Data
-  & Publishing (`docs/FORMAT.md`), so the upload does not take it yet.
+  (`2026-12-20T03`), `"estimate": true` and the limit, and no position. The Pi copies it to the mini PC with the
+  camera's files (`station/skycam/systemd/ngs-skycam-sync.*`), and the upload publishes them from there (`station/upload/README.md`, "The products"; formats in `docs/FORMAT.md`). Day files older than 40 days
+  are removed from the Pi's outbox.
 
 ## Settings
 

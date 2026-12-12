@@ -13,7 +13,9 @@ python3 -m ngs_skycam night 2026-12-13 --config ...            rebuild one night
 python3 -m unittest discover -s tests                          the tests (30; about 40 s)
 ```
 
-Needs the Pi's own Debian packages only: `python3-picamera2`, `python3-opencv`, `python3-numpy`, `ffmpeg`.
+Needs the Pi's own Debian packages only: `python3-picamera2`, `python3-opencv`, `python3-numpy`, `ffmpeg`, `rsync`.
+Services: `systemd/ngs-skycam.service` (the program) and `systemd/ngs-skycam-sync.service` and `.timer` (the copy to
+the mini PC; its address in `/etc/ngs/sync.env` on the Pi, set at the bench).
 
 ## Privacy: the pictures are published (decided Dec 11, 2026 by the developer)
 
@@ -26,9 +28,10 @@ mask hides the house and the neighbours, not this.
 **Decided Dec 11, 2026 by the developer: the pictures are published**, accepting that the latitude can be worked out
 from them (the station's SatNOGS page already gives its position to about 11 km, `docs/PRIVACY.md`). Everything else
 stays: the 20° mask, no metadata, and times with the UTC date and hour only, which keeps the longitude rough.
-Publishing is turned on in the station's private settings (`publish = true`) once Data & Publishing has added the
-camera's files to `docs/FORMAT.md`; the program's own default stays off, so a missing setting publishes nothing. While
-off, the same files are written on the Pi only, under `state/unpublished/`.
+The camera's files are in `docs/FORMAT.md` and `dev/check_data.py` (Data & Publishing, Dec 11, 2026): publishing is
+turned on in the station's private settings (`publish = true`) at the camera's installation. The program's own
+default stays off, so a missing setting publishes nothing; while off, the same files are written on the Pi only, under
+`state/unpublished/`.
 
 ## The rules
 
@@ -64,7 +67,8 @@ streak moved 50 px along its line in frames 4 to 7: a satellite, none.
   `meteors-<night>.jsonl` (frame, position in the picture, angle, length) and `meteor-frames/<night>/`.
 - For the upload, only with `publish = true` (`out`, `~/ngs/outbox`), with the UTC date and hour only: `sky/latest.jpg`,
   `sky/latest.json`, `sky/tonight.mp4`, `sky/nights/<night>/keogram.jpg`, `startrails.jpg`, `timelapse.mp4`,
-  `meteors.json`. Their place in the published data waits for Data & Publishing (`docs/FORMAT.md`).
+  `meteors.json`; the last 8 nights are kept there. `systemd/ngs-skycam-sync.*` copies them to the mini PC every 5
+  minutes, and the upload publishes them from there (`station/upload/README.md`, "The products"; formats in `docs/FORMAT.md`).
 
 ## Settings
 
