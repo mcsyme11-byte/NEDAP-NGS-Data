@@ -60,5 +60,15 @@ Meteor frequencies change at short notice, so they are checked again before each
   broadcast for direct reception. The pictures are published as received (`docs/PRIVACY.md`). If Roshydromet, SRC
   Planeta or Roscosmos publish terms for LRPT pictures, the credit and this decision are revised to match.
 
+### Sky-quality sensor: what may be written (Dec 11, 2026)
+
+- **The sensor and its limit.** The planned Adafruit TSL2591 on the sky camera's Pi reads sky brightness down to about
+  20 mag/arcsec² (at 600 ms and 9876x gain, a 20.0 sky gives about 49 counts, twice the dark count of up to 25; a
+  21.8 sky gives about 9, inside the dark noise; ams TSL2591 datasheet, Apr 2013; conversion by Unihedron;
+  `station/RESEARCH.md`). The limit is **to confirm** on the station, with the sensor covered.
+- **Wording, if the site shows sky brightness:** every value is labelled as an estimate (the sensor is not calibrated);
+  a reading past the limit is written "darker than 20", never as a number; the limit itself is not stated on the site
+  until it is measured. Times carry the date and hour only (`docs/PRIVACY.md`).
+
 Each source is also added to the NEDAP site's `CREDITS.md`, Credits page and Privacy page (if a visitor's browser
 contacts it) in the same change as its first appearance on the site.

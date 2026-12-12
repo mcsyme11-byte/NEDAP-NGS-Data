@@ -2,6 +2,11 @@
 
 # Change log
 
+## December 11, 2026 — NGS: the sky-quality sensor's limit
+
+- `docs/SOURCES.md`: the TSL2591 reads down to about 20 mag/arcsec² (to confirm on the station); darker readings are
+  written "darker than 20" and every value is labelled as an estimate.
+
 ## December 11, 2026 — NGS: the ISS front end and the sky-quality sensor (NGS General's handoff)
 
 - `station/DESIGN.md`: the ISS chain's new front end (a 144–148 MHz bandpass filter and the Wideband LNA V2 in place
