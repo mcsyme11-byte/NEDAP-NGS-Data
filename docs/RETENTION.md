@@ -37,6 +37,9 @@ a single new commit that holds only the current data. Old pictures leave the rep
 | Meteor pictures | The last 7 days of passes |
 | ISS SSTV pictures | The last ARISS event, plus the last 7 days |
 | ISS packet counts | The last 8 weeks (numbers only) |
+| Sky camera (since Dec 11, 2026) | The latest frame and its description; tonight's timelapse (the last hour) until the morning's whole-night timelapse replaces it; each night's keogram, star trails and meteor counts for the last 7 nights; the whole-night timelapse for the last night only |
+| Sky brightness | The hourly values of the last 30 days (one small JSON file a day) |
+| Meteor radar | The hourly counts of the last 30 days; the day's five strongest echoes, as pictures, for the last 7 days |
 | SatNOGS | No copies: links to the observations on the SatNOGS network |
 | Station status | The current state only |
 
@@ -66,7 +69,13 @@ room under the 290 MB the upload keeps for Meteor passes (about 60–70 MB for 7
 replaced with measured sizes after the first week of uploads; if the total nears the limit, the oldest pictures are
 removed first, and the developer decides whether to drop a product or shorten its window.
 
-**Size limits** (checked by `dev/check_data.py`): at most 5 MB per file and 300 MB for the whole `data` branch. When a
-limit would be passed, the oldest pictures are removed first.
+**The sky camera and the radar (estimate, Dec 11, 2026).** A night's keogram and star trails are about 1 MB together
+(7 MB for 7 nights); a whole-night timelapse is likely tens of MB (about 3,000 frames at 25 a second, H.264), to be
+measured on the first nights; the radar's 35 echo pictures and the daily JSON files are under 3 MB. With the GOES
+products (about 160 MB) and the Meteor passes (60 to 70 MB), the total may come close to the limit: after the first
+week the sizes are measured and the developer decides whether to shorten a window or drop a product.
+
+**Size limits** (checked by `dev/check_data.py`): at most 5 MB per file (a timelapse 50 MB) and 300 MB for the whole
+`data` branch. When a limit would be passed, the oldest pictures are removed first.
 
 The window and the limits can be changed by the developer; any change is recorded here and in `CHANGELOG.md`.

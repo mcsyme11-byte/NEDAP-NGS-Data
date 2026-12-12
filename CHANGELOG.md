@@ -2,6 +2,23 @@
 
 # Change log
 
+## December 11, 2026 — NGS: the sky camera, the sky brightness and the meteor radar in the published data
+
+- `docs/PRIVACY.md` and `CLAUDE.md`: the sky camera's pictures are published, a dated exception decided by the
+  developer: the latitude can be worked out from them; nothing else about the place is published; the 20° mask, no
+  metadata and times to the hour stay.
+- `docs/FORMAT.md`: `sky/` (latest frame, tonight's timelapse, each night's keogram, star trails, timelapse and meteor
+  counts, the hourly sky brightness) and `radar/` (hourly counts, the five strongest echoes), with their keys and their
+  place in `index.json`. The radar's long echoes are published as `long_echoes` ("long" reads as a longitude).
+- `docs/RETENTION.md`: their windows and a size estimate, to be measured after the first week.
+- `dev/check_data.py`: `.mp4` under `sky/` (up to 50 MB), checked for tags, creation times and encoder versions or
+  settings; JPEGs with the JFIF header only (no EXIF, XMP, ICC, IPTC or comments); PNG time chunks refused; under
+  `sky/` and `radar/` only the format's files and keys, times to the hour, nothing naming a frequency. Fourteen new
+  self-test cases; a real video made with the sky camera's ffmpeg settings passes, and one with a title, a place, a
+  creation time or an encoder version is refused.
+- `.github/workflows/check.yml`: OpenCV installed for the sky camera's tests (the check had failed on every push since
+  they were added).
+
 ## December 11, 2026 — NGS: radio 6's settings in build guide 1
 
 - `docs/build/1-bench-build.md`, step 10: R6 (meteor radar) at 250,000 samples a second, tuned about 70 kHz below

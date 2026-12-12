@@ -22,7 +22,10 @@ private `TODO.md`. Start every chat by reading the handoffs addressed to it in b
 
 - When the developer asks a question, answer it only. Build or change nothing until he says go.
 - **The station's location is never published**, in any form, on either branch, in commit messages or in documents
-  (`docs/PRIVACY.md`). Meteor and ISS times carry the date and hour only.
+  (`docs/PRIVACY.md`). Meteor and ISS times carry the date and hour only. **One dated exception (decided Dec 11, 2026
+  by the developer):** the sky camera's pictures are published, accepting that the station's latitude can be worked
+  out from the stars or the Sun's path; they are not a mistake. Nothing else about the place is published, the 20°
+  horizon mask stays, and their times carry the date and hour only (`docs/PRIVACY.md`, "Sky camera pictures").
 - **Only signals broadcast for the public are published**; ISS packet radio as counts only.
 - **No secrets.** The station's key lives only on the station.
 - **Two branches:** `main` (documents, checks, software; history kept, never force-pushed) and `data` (published data;

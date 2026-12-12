@@ -28,6 +28,16 @@ out. In practice:
   links the station's SatNOGS page. The link is added only once the position entered in SatNOGS has been checked as
   rounded, and the station's name there contains no place name.
 - **Photos of the station** show the hardware only: no house, street, skyline, mountain or landmark.
+- **Sky camera pictures: a dated exception (decided Dec 11, 2026 by the developer).** The sky camera's pictures are
+  published (the latest frame, tonight's timelapse, each night's keogram, star trails and timelapse), accepting that
+  the station's **latitude** can be worked out from them: the star overhead and the pole that the star trails circle
+  give it, as does the Sun's path across the day's pictures. Nothing else about the place is published: not the
+  longitude by design, nor the town, the house or anything that could find them. What stays: everything under 20° of
+  altitude is masked black (the horizon, the house and the neighbours; the camera's program refuses a lower mask);
+  pictures and videos carry no metadata (`dev/check_data.py` refuses JPEG segments other than the JFIF header, PNG
+  text and time chunks, and MP4 tags, creation times and encoder settings); every time is the UTC date and hour only,
+  which keeps the longitude rough (about 7°). A night is named by the local date of its evening. The station's SatNOGS
+  page already gives its position to about 11 km. The reasoning is in `station/skycam/README.md`.
 - **Sky brightness** (planned addition, decided Dec 11, 2026): the sky-quality sensor's readings, if published, are
   values in magnitudes per square arcsecond with the date and hour only, labelled as an estimate (the sensor is not
   calibrated), with no coordinates, place names or horizon views beside them. How they are shown on the NGS page is

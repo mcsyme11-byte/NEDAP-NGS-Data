@@ -26,9 +26,10 @@ jobs:
           python-version: '3.13'
       - name: Libraries for the tests (main only)
         if: github.ref != 'refs/heads/data'
-        # NumPy and Pillow are used by the station programs. python-sgp4, Skyfield and pyModeS are reference programs
-        # some tests compare against (skipped when absent); pyModeS (GPL) is only run here, never copied into the code.
-        run: python -m pip install --quiet numpy pillow sgp4 skyfield pyModeS
+        # NumPy and Pillow are used by the station programs, and OpenCV by the sky camera's (Debian's python3-opencv on
+        # the Pi; the headless wheel here). python-sgp4, Skyfield and pyModeS are reference programs some tests compare
+        # against (skipped when absent); pyModeS (GPL) is only run here, never copied into the code.
+        run: python -m pip install --quiet numpy pillow opencv-python-headless sgp4 skyfield pyModeS
       - name: Public test recordings (main only)
         if: github.ref != 'refs/heads/data'
         # Downloads and checksums station/testdata/README.md's recordings; if the download fails, the tests that need

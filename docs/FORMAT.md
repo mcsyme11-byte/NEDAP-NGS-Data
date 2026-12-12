@@ -12,10 +12,17 @@ index.json
 goes/        full-Earth pictures: goes/<YYYYMMDDTHHMMZ>-<product>.jpg
 meteor/      pass pictures:       meteor/<YYYYMMDDTHH>Z-<satellite>-<product>.jpg
 iss/sstv/    SSTV pictures:       iss/sstv/<YYYYMMDD>-<event>-<n>.jpg
+sky/         the sky camera and the sky-brightness sensor (added Dec 11, 2026):
+             sky/latest.jpg, sky/latest.json, sky/tonight.mp4,
+             sky/nights/<YYYY-MM-DD>/keogram.jpg, startrails.jpg, timelapse.mp4, meteors.json,
+             sky/brightness/<YYYY-MM-DD>.json
+radar/       the meteor radar (added Dec 11, 2026):
+             radar/<YYYY-MM-DD>.json, radar/<YYYY-MM-DD>-<1 to 5>.png and .json
 ```
 
 - File names use UTC. Meteor and ISS names carry only the date and hour (`docs/PRIVACY.md`, rule 1).
-- Allowed file types: `.json`, `.jpg`, `.png`, `.webp`. Anything else is refused by `dev/check_data.py`.
+- Allowed file types: `.json`, `.jpg`, `.png`, `.webp`, and `.mp4` under `sky/` only. Anything else is refused by
+  `dev/check_data.py`, and so is any file under `sky/` or `radar/` not named above.
 - Paths in `index.json` are relative to the branch root.
 
 ## index.json
@@ -76,3 +83,44 @@ any other.
 | Never present | Any coordinate, locator, address, place name, pass start or end time, or pass prediction. `dev/check_data.py` refuses them. |
 
 An empty station publishes the same shape with empty lists and `"updated": null`.
+
+## The sky camera, the sky brightness and the meteor radar (added Dec 11, 2026)
+
+Written by the station's own programs (`station/skycam/`, `station/skyq/`, `station/radar/`, each README describing
+its files) and published as they are. Every time is the UTC date and hour only (`2026-12-20T03`), every day a date
+(`2026-12-20`); a night is named by the local date of its evening. No file names a position, a frequency, a channel or
+a minute: `dev/check_data.py` refuses any key not listed below in these files, any time finer than the hour, and any
+key or value naming a frequency (the radar's `offset_hz`, relative to the channel's middle, is the one exception). The
+sky camera's pictures are the dated exception of `docs/PRIVACY.md` ("Sky camera pictures").
+
+In `index.json` (new keys of schema 1; readers that do not know them ignore them):
+
+```json
+"sky": {
+  "latest": { "file": "sky/latest.jpg", "time": "2026-12-20T03" },
+  "tonight": { "file": "sky/tonight.mp4" },
+  "nights": [ { "night": "2026-12-19", "keogram": "sky/nights/2026-12-19/keogram.jpg",
+                "startrails": "sky/nights/2026-12-19/startrails.jpg",
+                "timelapse": "sky/nights/2026-12-19/timelapse.mp4",
+                "meteors": "sky/nights/2026-12-19/meteors.json" } ],
+  "brightness": [ { "date": "2026-12-20", "file": "sky/brightness/2026-12-20.json" } ]
+},
+"radar": {
+  "days": [ { "date": "2026-12-20", "file": "radar/2026-12-20.json",
+              "echoes": [ { "image": "radar/2026-12-20-1.png", "file": "radar/2026-12-20-1.json" } ] } ]
+}
+```
+
+`latest`, `tonight` and `timelapse` are `null` or left out when there is none.
+
+| File | Keys |
+|---|---|
+| `sky/latest.json` | `time` (date and hour), `exposure_s`, `gain`, `mode` (`day` or `night`), `moon` (its phase), `moon_illuminated` (0 to 1) |
+| `sky/nights/<night>/meteors.json` | `night`; `hours`: `hour`, `meteors`, `minutes_watched` |
+| `sky/brightness/<date>.json` | `date`, `unit` (`mag/arcsec2`), `estimate` (always `true`), `limit` (20.0); `hours`: `hour`, `readings`, `moon_up`, and `value` or `darker_than` (a reading past the limit is "darker than 20", never a number; `docs/SOURCES.md`) |
+| `radar/<date>.json` | `date`; `hours`: `hour`, `meteors`, `long_echoes` (echoes over 10 s, not meteors), `minutes_listened` |
+| `radar/<date>-<n>.json` | `image`, `hour`, `duration_s`, `peak_db`, `seconds_per_pixel`, `offset_hz` (`[lo, hi]` relative to the channel's middle), `colour_db` |
+
+Pictures and videos: JPEGs with the JFIF header only; PNGs with no text, time or EXIF chunks; MP4s (H.264) with no
+tags, zero creation and change times and no encoder version or settings (an empty tag list and ffmpeg's generic
+stream label "Lavc libx264" are allowed). A timelapse may be up to 50 MB; every other file 5 MB.
