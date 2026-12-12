@@ -62,3 +62,21 @@ report_failed = true             # a failed pass is reported to <inbox>/failed/ 
 # end = 2026-12-22T18:00:00Z
 # frequency_hz = 145.8e6           # 0 or left out: the chain's own
 # mode = "PD120"
+
+# [skyq]                           # the sky-brightness reader, on the sky camera's Pi (station/skyq/README.md)
+# bus = 1                          # the I2C bus
+# interval_s = 60
+# state = "~/ngs/skyq"             # every reading, on the Pi only
+# out = "~/ngs/outbox"             # the hourly values, for the upload
+#
+# [radar]                          # the meteor-radar echo logger on NGS-R6 (station/radar/README.md)
+# rate = 250000
+# format = "cu8"
+# channel = [20000, 120000]        # Hz relative to the tuned frequency; the station's channel itself is private
+# references = [[-110000, -30000]] # empty parts of the span
+# start_db = 6                     # set from the first nights' hand-marked echoes
+# end_db = 3
+# min_s = 0.08
+# long_s = 10                      # longer: counted as "long" (an aircraft, a lift), not as a meteor
+# state = "~/ngs/radar"            # every echo, on the station only
+# out = "~/ngs/outbox"

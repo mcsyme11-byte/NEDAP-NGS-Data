@@ -2,6 +2,15 @@
 
 # Change log
 
+## December 11, 2026 — NGS: the meteor-radar echo logger (NGS General's handoff "programs to write while waiting")
+
+- `station/radar/`: the echo logger for radio 6: power spectra of the FM channel only (the program never demodulated
+  or kept), signal to noise against empty reference bands, a running baseline, echoes from 6 dB for 0.08 s, "long"
+  echoes (aircraft, lifts) counted apart at 10 s; hourly counts with minutes listened and pictures of the day's five
+  strongest echoes, with the UTC date and hour only and no frequency. 23 tests on made-up signals. Its place in the
+  published data waits for Data & Publishing.
+- `station/config.example.toml`: the `[skyq]` and `[radar]` settings.
+
 ## December 11, 2026 — NGS: the sky-brightness reader (NGS General's handoff "programs to write while waiting")
 
 - `station/skyq/`: the sky-brightness reader for the TSL2591 on the sky camera's Pi: its own I2C driver, the lux
